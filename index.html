@@ -1,0 +1,4583 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JLC Affiliate Center</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Sukhumvit Set', sans-serif; }
+
+/* ===== PLATFORM TABS ===== */
+.platform-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0;
+}
+.platform-tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  background: var(--bg-card);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s;
+  position: relative;
+  margin-bottom: -1px;
+}
+.platform-tab:hover:not(.active) {
+  background: var(--bg-row-hover);
+  color: var(--text);
+}
+.platform-tab .pt-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+.platform-tab .pt-label {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+}
+.platform-tab .pt-name {
+  font-size: 11px;
+  color: var(--text-mute);
+  font-weight: 500;
+}
+.platform-tab.active {
+  background: var(--bg);
+  color: var(--text);
+  border-color: var(--accent);
+  border-bottom: 2px solid var(--bg);
+  z-index: 2;
+}
+.platform-tab.active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--accent);
+  border-radius: 10px 10px 0 0;
+}
+.platform-tab.active .pt-label { color: var(--accent); }
+
+@media (max-width: 720px) {
+  .platform-tabs { flex-wrap: wrap; }
+  .platform-tab { flex: 1; min-width: 100px; padding: 10px 12px; }
+  .platform-tab .pt-name { display: none; }
+}
+
+/* ===== PLATFORM THEME OVERRIDES (เปลี่ยนสี accent ตาม platform) ===== */
+body.platform-tiktok {
+  /* TikTok = เขียว (default) */
+  --accent: #00E5A0;
+  --accent-bg: rgba(0,229,160,0.08);
+  --green: #00E5A0;
+}
+body.platform-shopee {
+  /* Shopee = ส้ม */
+  --accent: #FF6F2C;
+  --accent-bg: rgba(255,111,44,0.08);
+  --green: #FF6F2C;
+}
+body.platform-lazada {
+  /* Lazada = น้ำเงิน */
+  --accent: #2D6FF0;
+  --accent-bg: rgba(45,111,240,0.08);
+  --green: #2D6FF0;
+}
+
+/* Platform-specific brand-logo color */
+body.platform-tiktok #brandLogo {
+  background: linear-gradient(135deg, #00E5A0, #00C896);
+}
+body.platform-shopee #brandLogo {
+  background: linear-gradient(135deg, #FF6F2C, #E04E0A);
+}
+body.platform-lazada #brandLogo {
+  background: linear-gradient(135deg, #2D6FF0, #1E4FB8);
+}
+
+/* ===== EMPTY STATE (สำหรับ Shopee / Lazada ที่ยังไม่มีข้อมูล) ===== */
+.empty-platform {
+  text-align: center;
+  padding: 60px 20px;
+  background: var(--bg-card);
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  margin: 20px 0;
+}
+.empty-platform-icon {
+  font-size: 64px;
+  margin-bottom: 16px;
+}
+.empty-platform-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.empty-platform-desc {
+  font-size: 14px;
+  color: var(--text-dim);
+  line-height: 1.6;
+  max-width: 480px;
+  margin: 0 auto 20px;
+}
+.empty-platform-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  background: var(--accent);
+  color: var(--bg);
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+.empty-platform-cta:hover { opacity: 0.9; }
+
+:root {
+  /* Dark theme — โทนเดิม */
+  --bg: #0B1220;
+  --bg-card: #131B2E;
+  --bg-row: #0F1626;
+  --bg-row-hover: #1A2236;
+  --border: #1F2A40;
+  --border-strong: #2D3A55;
+  --text: #E5E9F2;
+  --text-dim: #8A93A6;
+  --text-mute: #5C6478;
+  --green: #00E5A0;
+  --green-dim: #00B380;
+  --yellow: #FFC73C;
+  --orange: #FF8A3C;
+  --red: #FF4F6D;
+  --blue: #4C9AFF;
+  --accent: #00E5A0;
+  --accent-light: rgba(0,229,160,0.2);
+  --accent-bg: rgba(0,229,160,0.08);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+
+/* HEADER */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-logo {
+  width: 40px; height: 40px;
+  background: var(--green);
+  color: var(--bg);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 14px;
+}
+.brand-text h1 { font-size: 18px; font-weight: 600; }
+.brand-text p { font-size: 12px; color: var(--text-dim); }
+.header-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.btn {
+  padding: 8px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn:hover { background: var(--bg-row-hover); border-color: var(--text-mute); }
+.btn.active {
+  background: var(--green);
+  color: var(--bg);
+  border-color: var(--green);
+  font-weight: 600;
+}
+.btn.primary {
+  background: var(--green);
+  color: var(--bg);
+  border-color: var(--green);
+  font-weight: 600;
+}
+.btn.primary:hover { background: var(--green-dim); }
+.btn.danger { color: var(--red); border-color: rgba(255,79,109,0.3); }
+.btn.danger:hover { background: rgba(255,79,109,0.1); }
+
+/* HIDDEN FILE INPUT */
+#fileInput { display: none; }
+
+/* TOAST NOTIFICATION */
+.toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  max-width: 400px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  z-index: 1000;
+  white-space: pre-line;
+  display: none;
+  animation: slideIn 0.3s ease;
+}
+@keyframes slideIn {
+  from { transform: translateX(20px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.toast.success {
+  background: rgba(0,229,160,0.95);
+  color: var(--bg);
+  border: 1px solid var(--green);
+}
+.toast.error {
+  background: rgba(255,79,109,0.95);
+  color: white;
+  border: 1px solid var(--red);
+}
+
+/* MODAL */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn 0.2s ease;
+}
+.modal-overlay.show { display: flex; }
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  width: 100%;
+  max-width: 600px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.modal-title { font-size: 16px; font-weight: 600; }
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 22px;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal-close:hover { background: var(--bg-row); color: var(--text); }
+.modal-body { padding: 16px 20px; overflow-y: auto; flex: 1; }
+.modal-footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.modal-info {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+/* FILE TABLE */
+.file-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.file-table th {
+  text-align: left;
+  padding: 10px 12px;
+  color: var(--text-dim);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+.file-table th.num { text-align: right; }
+.file-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.file-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.file-table tr:last-child td { border-bottom: none; }
+.file-table tr:hover { background: var(--bg-row); }
+.del-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--red);
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: all 0.15s;
+}
+.del-btn:hover {
+  background: rgba(255,79,109,0.1);
+  border-color: var(--red);
+}
+.file-empty {
+  text-align: center;
+  padding: 30px;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+.file-empty .empty-big { font-size: 28px; margin-bottom: 8px; opacity: 0.5; }
+
+/* MODAL TABS */
+.modal-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-tab {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  padding: 12px 16px;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all 0.15s;
+}
+.modal-tab:hover { color: var(--text); }
+.modal-tab.active {
+  color: var(--green);
+  border-bottom-color: var(--green);
+  font-weight: 600;
+}
+
+/* PRODUCT IMAGE LIST (in modal) */
+.product-image-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.product-row {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  gap: 14px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  align-items: center;
+  transition: all 0.15s;
+}
+.product-row:hover { border-color: var(--text-mute); }
+.product-row.is-preview { border-color: rgba(255,199,60,0.4); background: rgba(255,199,60,0.04); }
+.product-row.is-saved { border-color: rgba(0,229,160,0.25); }
+.product-row.is-empty { border-color: var(--border); }
+
+.row-frame {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  flex-shrink: 0;
+  position: relative;
+  transition: all 0.15s;
+}
+.row-frame.is-empty {
+  background-color: transparent;
+  border: 2px dashed var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.row-frame.is-empty:hover {
+  border-color: var(--green);
+  background-color: rgba(0,229,160,0.05);
+}
+.row-frame.is-empty .plus-icon-big {
+  font-size: 32px;
+  color: var(--text-mute);
+  font-weight: 200;
+  line-height: 1;
+}
+.row-frame.is-empty:hover .plus-icon-big { color: var(--green); }
+.row-frame.is-empty.drag-over {
+  border-color: var(--green);
+  border-style: solid;
+  background-color: rgba(0,229,160,0.12);
+}
+.row-frame.is-preview {
+  border: 2px solid var(--yellow);
+  cursor: zoom-in;
+}
+.row-frame.is-saved {
+  border: 1px solid var(--border);
+  cursor: zoom-in;
+}
+.row-frame.is-saved:hover { border-color: var(--green); }
+
+.product-row-name {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.4;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+.product-row-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* STATS BAR */
+.img-stats-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.stat-pill {
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-weight: 600;
+}
+.stat-pill.saved { color: var(--green); border-color: rgba(0,229,160,0.3); }
+.stat-pill.pending { color: var(--yellow); border-color: rgba(255,199,60,0.3); }
+.stat-pill.empty { color: var(--text-mute); }
+.stat-pill.total { color: var(--text); border-color: var(--text-mute); }
+
+/* Mobile */
+@media (max-width: 600px) {
+  .product-row { grid-template-columns: 60px 1fr; }
+  .product-row-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
+  .row-frame { width: 60px; height: 60px; }
+}
+
+.image-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-dim);
+}
+.image-empty .big { font-size: 36px; margin-bottom: 10px; opacity: 0.5; }
+.image-empty .upload-here {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 10px 16px;
+  background: var(--green);
+  color: var(--bg);
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+.image-empty .upload-here:hover { background: var(--green-dim); }
+
+/* IMAGE TAB CONTROLS */
+.img-controls {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.img-search {
+  flex: 1;
+  min-width: 240px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 9px 12px;
+  font-size: 13px;
+  font-family: inherit;
+}
+.img-search:focus { outline: none; border-color: var(--green); }
+.img-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-dim);
+  cursor: pointer;
+  user-select: none;
+}
+.img-filter-toggle input { cursor: pointer; }
+
+
+
+/* PRODUCT THUMBNAIL IN TABLE */
+.product-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* PRODUCT IMAGE SLOT — Clean redesign */
+.product-slot {
+  position: relative;
+  display: inline-block;
+  padding: 6px 6px 6px 0;
+}
+
+/* Frame: กรอบรูป — empty / preview / saved */
+.product-frame {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  transition: all 0.15s;
+}
+
+/* Empty: dashed border + plus */
+.product-frame.is-empty {
+  background-color: transparent;
+  border: 1.5px dashed var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.product-frame.is-empty:hover {
+  border-color: var(--green);
+  background-color: rgba(0,229,160,0.05);
+}
+.product-frame.is-empty .plus-icon {
+  font-size: 22px;
+  color: var(--text-mute);
+  font-weight: 300;
+  line-height: 1;
+}
+.product-frame.is-empty:hover .plus-icon { color: var(--green); }
+
+/* Drag-over state */
+.product-frame.is-empty.drag-over {
+  border-color: var(--green);
+  border-style: solid;
+  background-color: rgba(0,229,160,0.12);
+}
+
+/* Preview: รูปอยู่แต่ยังไม่บันทึก — มีกรอบเหลือง */
+.product-frame.is-preview {
+  border: 2px solid var(--yellow);
+  cursor: zoom-in;
+}
+
+/* Saved: รูปบันทึกแล้ว */
+.product-frame.is-saved {
+  border: 1px solid var(--border);
+  cursor: zoom-in;
+}
+.product-frame.is-saved:hover { border-color: var(--green); }
+
+/* Action buttons next to frame */
+.product-slot-actions {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.slot-btn {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: all 0.15s;
+}
+.slot-btn:hover { background: var(--bg-row-hover); color: var(--text); }
+.slot-btn.save {
+  background: var(--yellow);
+  color: var(--bg);
+  border-color: var(--yellow);
+  font-weight: 600;
+}
+.slot-btn.save:hover { background: #FFD75C; }
+.slot-btn.del {
+  color: var(--red);
+  border-color: rgba(255,79,109,0.3);
+}
+.slot-btn.del:hover { background: rgba(255,79,109,0.1); }
+.slot-btn.saved-label {
+  color: var(--green);
+  border-color: rgba(0,229,160,0.3);
+  cursor: default;
+  pointer-events: none;
+}
+
+/* ปุ่ม × เล็กๆ บนรูปใน table */
+.thumb-x {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--red);
+  color: white;
+  border: 2px solid var(--bg-card);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+  z-index: 10;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  transition: transform 0.15s, background 0.15s;
+}
+.thumb-x:hover {
+  transform: scale(1.15);
+  background: #FF6B82;
+}
+.thumb-x:active {
+  transform: scale(0.95);
+}
+.product-frame.is-saved { overflow: visible !important; }
+
+/* ===== CONFIRM MODAL ===== */
+.confirm-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  backdrop-filter: blur(4px);
+  padding: 20px;
+}
+.confirm-modal-overlay.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+.confirm-modal-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  max-width: 420px;
+  width: 100%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  overflow: hidden;
+  transform: scale(0.9);
+  transition: transform 0.2s;
+}
+.confirm-modal-overlay.show .confirm-modal-box {
+  transform: scale(1);
+}
+.confirm-modal-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.confirm-modal-icon {
+  font-size: 28px;
+  line-height: 1;
+}
+.confirm-modal-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+}
+.confirm-modal-body {
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.confirm-img {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  background-size: cover;
+  background-position: center;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+.confirm-modal-product {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.5;
+  flex: 1;
+  word-break: break-word;
+}
+.confirm-modal-actions {
+  display: flex;
+  gap: 10px;
+  padding: 16px 24px 20px;
+  background: rgba(255,255,255,0.02);
+}
+.confirm-modal-btn {
+  flex: 1;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s;
+}
+.confirm-modal-btn.cancel {
+  background: var(--bg);
+  color: var(--text-dim);
+  border-color: var(--border);
+}
+.confirm-modal-btn.cancel:hover {
+  color: var(--text);
+  border-color: var(--text-mute);
+}
+.confirm-modal-btn.confirm {
+  background: var(--red);
+  color: white;
+  border-color: var(--red);
+}
+.confirm-modal-btn.confirm:hover {
+  background: #FF6B82;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(255,79,109,0.3);
+}
+
+/* IMAGE LIGHTBOX */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.9);
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 40px;
+}
+.lightbox.show { display: flex; }
+.lightbox img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 12px;
+}
+.lightbox-caption {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  background: rgba(0,0,0,0.6);
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  max-width: 80%;
+  text-align: center;
+}
+
+/* FILTER BAR */
+.filter-bar {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 20px;
+  position: relative;
+}
+.filter-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* DATE PICKER TRIGGER (ปุ่มที่กดเปิด) */
+.date-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-size: 13px;
+  user-select: none;
+}
+.date-picker-trigger:hover { border-color: var(--green); }
+.date-picker-trigger.active { border-color: var(--green); background: rgba(0,229,160,0.05); }
+.dp-icon { font-size: 14px; }
+.dp-text { font-weight: 600; color: var(--text); }
+.dp-chevron { color: var(--text-dim); font-size: 10px; }
+
+/* DATE PICKER DROPDOWN */
+.date-picker-dropdown {
+  display: none;
+  position: absolute;
+  top: calc(100% - 4px);
+  left: 16px;
+  z-index: 50;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+  overflow: hidden;
+}
+.date-picker-dropdown.show { display: flex; }
+
+@media (max-width: 760px) {
+  .date-picker-dropdown { left: 8px; right: 8px; flex-direction: column; max-height: 80vh; overflow-y: auto; }
+}
+
+/* PRESETS (column ซ้าย) */
+.dp-presets {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  min-width: 140px;
+}
+@media (max-width: 760px) {
+  .dp-presets {
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    min-width: 0;
+  }
+}
+.dp-preset {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  text-align: left;
+  font-family: inherit;
+  transition: all 0.1s;
+  white-space: nowrap;
+}
+.dp-preset:hover { background: var(--bg-row-hover); color: var(--text); }
+.dp-preset.active { background: rgba(0,229,160,0.15); color: var(--green); font-weight: 600; }
+
+/* CALENDARS */
+.dp-calendars {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 20px 16px 16px;
+  min-width: 480px;
+}
+@media (max-width: 760px) { .dp-calendars { min-width: 0; } }
+
+.dp-calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.dp-month-labels {
+  display: flex;
+  flex: 1;
+  gap: 24px;
+  justify-content: center;
+}
+.dp-month-label {
+  flex: 1;
+  text-align: center;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--text);
+}
+@media (max-width: 760px) { .dp-month-label:nth-child(2) { display: none; } }
+
+.dp-nav {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dp-nav:hover { background: var(--bg-row); border-color: var(--green); }
+
+.dp-grid-wrap {
+  display: flex;
+  gap: 24px;
+  padding-right: 4px;
+}
+@media (max-width: 760px) { .dp-grid-wrap { gap: 0; } }
+
+.dp-calendar {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+@media (max-width: 760px) { .dp-calendar:nth-child(2) { display: none; } }
+
+.dp-dow {
+  font-size: 10px;
+  color: var(--text-mute);
+  text-align: center;
+  padding: 4px 0;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.dp-day {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.1s;
+  color: var(--text);
+  position: relative;
+  min-width: 30px;
+}
+.dp-day.empty { cursor: default; }
+.dp-day:not(.empty):not(.disabled):hover { background: var(--bg-row-hover); }
+.dp-day.disabled { color: var(--text-mute); opacity: 0.3; cursor: not-allowed; }
+.dp-day.today {
+  font-weight: 700;
+  color: var(--green);
+}
+.dp-day.in-range {
+  background: rgba(0,229,160,0.15);
+  border-radius: 0;
+}
+.dp-day.range-start {
+  background: var(--green);
+  color: var(--bg);
+  font-weight: 700;
+  border-radius: 6px 0 0 6px;
+}
+.dp-day.range-end {
+  background: var(--green);
+  color: var(--bg);
+  font-weight: 700;
+  border-radius: 0 6px 6px 0;
+}
+.dp-day.range-start.range-end { border-radius: 6px; }
+.dp-day.hover-preview {
+  background: rgba(0,229,160,0.08);
+}
+
+.dp-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.dp-selected {
+  font-size: 12px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.dp-selected strong { color: var(--green); }
+
+.data-summary {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-dim);
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.data-summary span { color: var(--text); font-weight: 600; }
+
+/* EMPTY STATE */
+.empty-state {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 60px 20px;
+  text-align: center;
+  color: var(--text-dim);
+}
+.empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+.empty-title { font-size: 16px; color: var(--text); margin-bottom: 6px; }
+.empty-hint { font-size: 13px; }
+
+/* KPI CARDS */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.kpi-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+}
+.kpi-label {
+  font-size: 11px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.kpi-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-value.neutral { color: var(--text); }
+.kpi-value.yellow { color: var(--yellow); }
+.kpi-value.orange { color: var(--orange); }
+.kpi-sub {
+  font-size: 12px;
+  color: var(--text-mute);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* SECTION */
+.section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.section-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ===== A/B DATE PICKER (2 ปุ่มเทียบช่วง อิสระจากกัน) ===== */
+.ab-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  margin-right: 12px;
+}
+.ab-picker-wrap {
+  position: relative;
+}
+.ab-picker-wrap .dp-trigger {
+  padding: 8px 14px;
+  font-size: 13px;
+}
+.ab-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-mute);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.ab-picker-wrap .dp-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+}
+.ab-vs {
+  font-size: 16px;
+  color: var(--text-dim);
+  font-weight: 700;
+  user-select: none;
+}
+/* dropdown override — ลอยทับ ไม่ถูก clip */
+.ab-picker-wrap .date-picker-dropdown {
+  left: auto !important;
+  right: 0 !important;
+  top: calc(100% + 6px) !important;
+  z-index: 200 !important;
+}
+/* section + section-header ต้อง visible เพื่อไม่ clip dropdown */
+.section { overflow: visible !important; }
+.section-header {
+  overflow: visible !important;
+  position: relative;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 1100px) {
+  .ab-picker-row { width: 100%; margin-left: 0; }
+  .ab-picker-wrap .date-picker-dropdown {
+    left: 8px !important;
+    right: 8px !important;
+    flex-direction: column !important;
+  }
+}
+@media (max-width: 600px) {
+  .ab-picker-row { flex-direction: column; align-items: stretch; }
+  .ab-vs { text-align: center; }
+}
+
+.section-title {
+  font-size: 13px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  font-weight: 600;
+}
+.section-badge {
+  font-size: 11px;
+  color: var(--green);
+  background: rgba(0, 229, 160, 0.1);
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.section-body { padding: 16px; }
+.chart-wrap { position: relative; height: 260px; }
+
+/* TABLE */
+.table-container { overflow-x: auto; max-height: 600px; overflow-y: auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+thead th {
+  text-align: left;
+  padding: 12px 14px;
+  color: var(--text-dim);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--bg-card);
+  white-space: nowrap;
+  z-index: 1;
+}
+thead th.num { text-align: right; }
+tbody td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+tbody td.num { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr:hover { background: var(--bg-row); }
+tbody tr:last-child td { border-bottom: none; }
+
+.rank {
+  display: inline-flex;
+  width: 28px; height: 24px;
+  background: var(--border);
+  color: var(--text-dim);
+  border-radius: 6px;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+.rank-1 { background: var(--green); color: var(--bg); }
+.rank-2 { background: rgba(0, 229, 160, 0.7); color: var(--bg); }
+.rank-3 { background: rgba(0, 229, 160, 0.4); color: var(--bg); }
+
+.pname {
+  max-width: 380px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gmv-val { color: var(--green); font-weight: 600; }
+.video-val {
+  color: var(--yellow);
+  font-weight: 600;
+}
+.video-val .emoji-icon { font-size: 16px; margin-right: 3px; }
+.com-val { color: var(--text); }
+.com-pct { color: var(--text-mute); font-size: 11px; margin-left: 4px; cursor: help; }
+
+.change-cell {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.change-cell.up { color: var(--green); }
+.change-cell.down { color: var(--red); }
+.change-cell.same { color: var(--text-mute); }
+.change-cell.new { color: var(--blue); }
+.change-cell.gone { color: var(--text-mute); font-style: italic; }
+.change-arrow {
+  font-size: 10px;
+  margin-right: 2px;
+  vertical-align: middle;
+}
+.change-label {
+  font-size: 10px;
+  color: var(--text-mute);
+  margin-left: 4px;
+  font-weight: 400;
+}
+
+.minibar {
+  position: relative;
+  height: 6px;
+  background: var(--bg);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 4px;
+  width: 100px;
+  margin-left: auto;
+}
+.minibar-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  background: var(--green);
+  border-radius: 3px;
+}
+
+/* ===== GMV SHARE — แสดง % ของยอดขายรวม ===== */
+.gmv-share-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.gmv-share-pct {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* ===== TOP 10 LAYOUT: 1 (CHAMPION) + 9 ITEMS ===== */
+.top10-container {
+  display: grid;
+  grid-template-columns: minmax(280px, 1.1fr) 2fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+/* การ์ดทุกใบ: base styling */
+.bento-card {
+  border-radius: 14px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  padding: 20px;
+}
+
+/* ===== CHAMPION (Rank 1) — ฝั่งซ้าย ตัวเดียวใหญ่ ===== */
+.bento-champion {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 24px;
+  transition: all 0.2s;
+}
+.bento-champion:hover {
+  border-color: var(--accent);
+  box-shadow: 0 4px 16px rgba(0,229,160,0.08);
+}
+.bento-champion .bento-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--accent);
+  color: var(--bg);
+  border-radius: 100px;
+  margin-bottom: 20px;
+  align-self: flex-start;
+}
+.bento-champion .medal-icon { font-size: 18px; line-height: 1; }
+.bento-champion .medal-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: var(--bg);
+}
+.bento-champion .bento-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  flex: 1;
+}
+.bento-champion .top-thumb {
+  width: 100%;
+  aspect-ratio: 1;
+  max-width: 100%;
+  margin: 0 auto;
+  background-color: white;
+}
+.bento-champion .bento-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bento-champion .bento-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  margin-top: auto;
+}
+.champion-stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.champion-stat-row .label {
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+.champion-stat-row .value {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: right;
+}
+.champion-stat-row.is-gmv .value { font-size: 34px; }
+.champion-stat-row .sub {
+  font-size: 14px;
+  color: var(--text-mute);
+  margin-left: 6px;
+  font-weight: 600;
+}
+
+/* ===== RANK 2-10 — ฝั่งขวา 3×3 grid เท่ากัน ===== */
+.bento-rest-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  align-content: stretch;
+}
+.bento-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: all 0.15s;
+  position: relative;
+  overflow: hidden;
+}
+.bento-item:hover {
+  border-color: var(--accent-light);
+  box-shadow: 0 2px 12px rgba(30,91,184,0.06);
+}
+.bento-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+.bento-item-rank {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  background: var(--accent-bg);
+  padding: 4px 10px;
+  border-radius: 6px;
+  letter-spacing: 0.3px;
+}
+.bento-item-rank.is-silver { background: #ECEEF3; color: #6F7B91; }
+.bento-item-rank.is-bronze { background: #F7EDE0; color: #9F6A36; }
+.bento-item .top-thumb {
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 100px;
+  margin: 0 auto;
+  background-color: white;
+}
+.bento-item-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 36px;
+}
+.bento-item-gmv {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.bento-item-meta {
+  display: flex;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  margin-top: auto;
+}
+.bento-item-meta-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.bento-item-meta-cell .lbl {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-dim);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.emoji-icon {
+  font-size: 18px;
+  line-height: 1;
+  display: inline-block;
+  vertical-align: middle;
+}
+.emoji-icon-lg {
+  font-size: 22px;
+  line-height: 1;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.bento-item-meta-cell .val {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.bento-item-meta-cell .pct {
+  font-size: 12px;
+  color: var(--text-mute);
+  font-weight: 600;
+}
+
+/* ===== TOP IMAGE / THUMBNAIL ===== */
+.top-thumb {
+  border-radius: 10px;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  flex-shrink: 0;
+  position: relative;
+  border: 1px solid var(--border);
+  cursor: zoom-in;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.top-thumb:not(.top-thumb-empty):hover { transform: scale(1.02); border-color: var(--accent); }
+.top-thumb-empty {
+  background-color: var(--bg-row) !important;
+  border: 1.5px dashed var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.top-thumb-empty:hover {
+  border-color: var(--accent);
+  background-color: var(--accent-bg) !important;
+}
+.top-thumb-empty .plus-icon {
+  font-size: 26px;
+  color: var(--text-mute);
+  font-weight: 300;
+}
+.top-thumb-empty:hover .plus-icon { color: var(--accent); }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1100px) {
+  .top10-container { grid-template-columns: 1fr; }
+  .bento-rest-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 760px) {
+  .top10-container { gap: 12px; }
+  .bento-rest-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .bento-champion { padding: 20px; }
+  .bento-champion .bento-name { font-size: 14px; }
+  .bento-item { padding: 12px; }
+  .bento-item-name { font-size: 11px; min-height: 30px; }
+  .bento-item-gmv { font-size: 14px; }
+  .champion-stat-row.is-gmv .value { font-size: 22px; }
+  .champion-stat-row .value { font-size: 16px; }
+}
+@media (max-width: 480px) {
+  .bento-rest-grid { grid-template-columns: 1fr; }
+}
+
+/* INSIGHT */
+.insight {
+  background: linear-gradient(135deg, rgba(0,229,160,0.08), rgba(0,229,160,0.02));
+  border: 1px solid rgba(0, 229, 160, 0.2);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.insight-title {
+  color: var(--green);
+  font-weight: 600;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  font-size: 18px;
+  letter-spacing: 0.8px;
+}
+.insight strong { color: var(--green); }
+
+/* ===== ENHANCED INSIGHT GRID ===== */
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+.insight-section {
+  background: rgba(0,229,160,0.04);
+  border: 1px solid rgba(0,229,160,0.15);
+  border-radius: 10px;
+  padding: 14px;
+}
+.insight-section-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--green);
+  margin-bottom: 12px;
+  letter-spacing: 0.3px;
+}
+.insight-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.insight-item:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+.insight-num {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+.insight-num.insight-warn {
+  color: var(--orange);
+}
+.insight-desc {
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.6;
+  flex: 1;
+}
+.insight-desc em {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-dim);
+  font-style: normal;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.insight-desc strong {
+  color: var(--yellow);
+  font-weight: 700;
+}
+.insight-desc u {
+  text-decoration: none;
+  border-bottom: 1px dashed var(--text-mute);
+  padding-bottom: 1px;
+}
+
+/* === ใหม่: คำอธิบายส่วนหัว === */
+.insight-explain {
+  font-size: 14px;
+  color: var(--text-dim);
+  margin: 8px 0 16px;
+  line-height: 1.6;
+}
+.insight-explain strong { color: var(--green); }
+.insight-explain-small {
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: rgba(255,255,255,0.03);
+  border-radius: 8px;
+  line-height: 1.65;
+}
+.insight-explain-small strong { color: var(--green); }
+.insight-explain-small em { color: var(--text-mute); font-style: normal; }
+.insight-explain-small u { text-decoration: none; border-bottom: 1px dashed var(--text-mute); }
+
+/* === Tag info/warn === */
+.insight-tag-info {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  background: rgba(0,229,160,0.15);
+  color: var(--green);
+  border-radius: 5px;
+  margin-left: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  vertical-align: middle;
+}
+.insight-tag-warn {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  background: rgba(255,138,60,0.15);
+  color: var(--orange);
+  border-radius: 5px;
+  margin-left: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  vertical-align: middle;
+}
+
+/* === Num box === */
+.insight-num-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 110px;
+  padding: 12px 14px;
+  background: rgba(0,229,160,0.05);
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.insight-num-unit {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-mute);
+  text-transform: uppercase;
+  margin-top: 3px;
+  letter-spacing: 0.3px;
+}
+
+/* === Item with image === */
+.insight-item-with-img {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.insight-item-with-img:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+.insight-thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+  cursor: zoom-in;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.insight-thumb:hover { transform: scale(1.05); border-color: var(--green); }
+.insight-thumb-empty {
+  background: var(--bg);
+  border: 1.5px dashed var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.insight-thumb-empty span {
+  font-size: 26px;
+  color: var(--text-mute);
+  font-weight: 300;
+}
+.insight-thumb-empty:hover {
+  border-color: var(--green);
+  background: rgba(0,229,160,0.05);
+}
+.insight-thumb-empty:hover span { color: var(--green); }
+.insight-content { flex: 1; min-width: 0; }
+.insight-num-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.insight-product-name {
+  font-size: 14px;
+  color: var(--text);
+  font-weight: 700;
+  margin-left: 6px;
+  line-height: 1.4;
+}
+.insight-action {
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.65;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.action-arrow {
+  color: var(--text-mute);
+  font-weight: 700;
+}
+.action-now {
+  color: var(--text-mute);
+}
+.action-future strong {
+  color: var(--green);
+  font-weight: 800;
+  font-size: 14px;
+}
+.action-fix {
+  color: var(--text);
+}
+.action-fix strong { color: var(--orange); font-weight: 700; }
+.action-fix u { text-decoration: none; border-bottom: 1px dashed var(--orange); }
+
+
+
+
+
+/* FOOTER */
+.footer {
+  text-align: center;
+  padding: 20px 0;
+  color: var(--text-mute);
+  font-size: 12px;
+  border-top: 1px solid var(--border);
+  margin-top: 24px;
+}
+
+/* FILE LIST */
+.file-list {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-dim);
+  display: none;
+}
+.file-list.show { display: block; }
+.file-list-title {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: 6px;
+  color: var(--text-dim);
+}
+.file-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.file-chip {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--green);
+  font-family: 'SF Mono', Monaco, monospace;
+}
+.file-chip .del {
+  margin-left: 6px;
+  cursor: pointer;
+  color: var(--text-mute);
+}
+.file-chip .del:hover { color: var(--red); }
+
+/* MOBILE */
+@media (max-width: 700px) {
+  .container { padding: 12px; }
+  .header { flex-direction: column; gap: 12px; align-items: flex-start; }
+  .kpi-value { font-size: 20px; }
+  thead th, tbody td { padding: 10px 8px; font-size: 12px; }
+  .pname { max-width: 160px; }
+  .minibar { width: 60px; }
+  .filter-row { gap: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="brand">
+      <div class="brand-logo" id="brandLogo">JLC</div>
+      <div class="brand-text">
+        <h1 id="brandTitle">TikTok Affiliate Center</h1>
+        <p>อัปโหลด Excel รายวัน • เก็บประวัติย้อนหลัง</p>
+      </div>
+    </div>
+    <div class="header-controls">
+      <button class="btn primary" onclick="document.getElementById('fileInput').click()">📤 อัปโหลด</button>
+      <button class="btn" onclick="openModal()">📁 จัดการไฟล์ <span id="fileCount" style="margin-left:4px;color:var(--text-dim);font-size:11px;"></span></button>
+      <button class="btn" onclick="resetAllImages()" title="ล้างรูปสินค้าทั้งหมด">🖼️ ล้างรูป <span id="imageCount" style="margin-left:4px;color:var(--text-dim);font-size:11px;"></span></button>
+      <button class="btn" onclick="exportCSV()">📥 Export CSV</button>
+    </div>
+  </div>
+
+  <!-- PLATFORM TABS -->
+  <div class="platform-tabs">
+    <button class="platform-tab active" data-platform="tiktok" onclick="switchPlatform('tiktok')">
+      <span class="pt-icon">🎵</span>
+      <span class="pt-label">TikTok</span>
+      <span class="pt-name">Affiliate Center</span>
+    </button>
+    <button class="platform-tab" data-platform="shopee" onclick="switchPlatform('shopee')">
+      <span class="pt-icon">🛍️</span>
+      <span class="pt-label">Shopee</span>
+      <span class="pt-name">Affiliate Center</span>
+    </button>
+    <button class="platform-tab" data-platform="lazada" onclick="switchPlatform('lazada')">
+      <span class="pt-icon">🛒</span>
+      <span class="pt-label">Lazada</span>
+      <span class="pt-name">Affiliate Center</span>
+    </button>
+  </div>
+
+  <!-- HIDDEN FILE INPUTS -->
+  <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" multiple>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- LIGHTBOX -->
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightboxImg" src="" alt="">
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+  </div>
+
+  <!-- FILE MANAGER MODAL -->
+  <div class="modal-overlay" id="fileModal" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">📁 จัดการไฟล์ Excel</div>
+        <button class="modal-close" onclick="closeModal()">×</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="modal-tab active" data-tab="files" onclick="switchTab('files')">📊 ไฟล์ Excel</button>
+        <button class="modal-tab" data-tab="images" onclick="switchTab('images')">🖼️ รูปภาพสินค้า</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter">
+        <div class="modal-info" id="modalInfo">—</div>
+        <div style="display:flex;gap:8px;" id="modalActions"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILTER BAR -->
+  <div class="filter-bar" id="filterBar" style="display:none;">
+    <div class="filter-row">
+      <div class="date-picker-trigger" id="datePickerTrigger" onclick="toggleDatePicker()">
+        <span class="dp-icon">📅</span>
+        <span class="dp-text" id="dpText">เลือกช่วงวันที่</span>
+        <span class="dp-chevron">▾</span>
+      </div>
+
+      <!-- Date Picker Dropdown -->
+      <div class="date-picker-dropdown" id="datePickerDropdown">
+        <div class="dp-presets">
+          <button class="dp-preset" data-preset="today">วันนี้</button>
+          <button class="dp-preset" data-preset="yesterday">เมื่อวาน</button>
+          <button class="dp-preset" data-preset="last7">7 วันล่าสุด</button>
+          <button class="dp-preset" data-preset="last14">14 วันล่าสุด</button>
+          <button class="dp-preset" data-preset="last30">30 วันล่าสุด</button>
+          <button class="dp-preset" data-preset="thisMonth">เดือนนี้</button>
+          <button class="dp-preset" data-preset="lastMonth">เดือนที่แล้ว</button>
+          <button class="dp-preset" data-preset="thisYear">ปีนี้</button>
+          <button class="dp-preset" data-preset="all">ทั้งหมด</button>
+        </div>
+        <div class="dp-calendars">
+          <div class="dp-calendar-header">
+            <button class="dp-nav" onclick="navMonth(-1)">‹</button>
+            <div class="dp-month-labels">
+              <div class="dp-month-label" id="dpMonthLabel1">—</div>
+              <div class="dp-month-label" id="dpMonthLabel2">—</div>
+            </div>
+            <button class="dp-nav" onclick="navMonth(1)">›</button>
+          </div>
+          <div class="dp-grid-wrap">
+            <div class="dp-calendar" id="dpCalendar1"></div>
+            <div class="dp-calendar" id="dpCalendar2"></div>
+          </div>
+          <div class="dp-footer">
+            <div class="dp-selected" id="dpSelected">—</div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn" style="padding:6px 12px;font-size:12px;" onclick="cancelDatePicker()">ยกเลิก</button>
+              <button class="btn primary" style="padding:6px 12px;font-size:12px;" onclick="applyDatePicker()">ใช้งาน</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="data-summary" id="dataSummary"></div>
+  </div>
+
+  <!-- DASHBOARD CONTENT -->
+  <div id="dashboardContent" style="display:none;">
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <!-- Top 10 — เต็มความกว้าง (อยู่ด้านบน — ให้ผู้ใช้เห็นก่อน) -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">Top 10 SKU ขายดี</span>
+        <span class="section-badge">เรียงตาม GMV</span>
+      </div>
+      <div class="section-body">
+        <div id="top10Container" class="top10-container"></div>
+      </div>
+    </div>
+
+    <!-- Key Insight (ย้ายลงมาด้านล่าง Top 10) -->
+    <div class="insight" id="insight"></div>
+
+    <!-- GMV Chart — เต็มความกว้าง -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title" id="chartTitle">🎬 วิดีโอรายวัน</span>
+        <span class="section-badge" id="chartBadge">—</span>
+      </div>
+      <div class="section-body">
+        <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">ตารางสินค้าทั้งหมด</span>
+        <div class="ab-picker-row">
+          <!-- ปุ่ม A -->
+          <div class="date-picker-wrap ab-picker-wrap" id="pickerAWrap">
+            <div class="dp-trigger" id="triggerA" onclick="toggleAbPicker('A')">
+              <span class="dp-icon">📅</span>
+              <span class="ab-label">A:</span>
+              <span class="dp-text" id="textA">เลือกช่วง A</span>
+              <span class="dp-chevron">▾</span>
+            </div>
+            <div class="date-picker-dropdown" id="dropdownA">
+              <div class="dp-presets">
+                <button class="dp-preset" onclick="abPreset('A','today')">วันนี้</button>
+                <button class="dp-preset" onclick="abPreset('A','yesterday')">เมื่อวาน</button>
+                <button class="dp-preset" onclick="abPreset('A','last7')">7 วันล่าสุด</button>
+                <button class="dp-preset" onclick="abPreset('A','last14')">14 วันล่าสุด</button>
+                <button class="dp-preset" onclick="abPreset('A','last30')">30 วันล่าสุด</button>
+                <button class="dp-preset" onclick="abPreset('A','thisMonth')">เดือนนี้</button>
+                <button class="dp-preset" onclick="abPreset('A','lastMonth')">เดือนที่แล้ว</button>
+                <button class="dp-preset" onclick="abPreset('A','thisYear')">ปีนี้</button>
+                <button class="dp-preset" onclick="abPreset('A','all')">ทั้งหมด</button>
+              </div>
+              <div class="dp-calendars">
+                <div class="dp-calendar-header">
+                  <button class="dp-nav" onclick="navAbMonth('A',-1)">‹</button>
+                  <div class="dp-month-labels">
+                    <div class="dp-month-label" id="monthLabelA1">—</div>
+                    <div class="dp-month-label" id="monthLabelA2">—</div>
+                  </div>
+                  <button class="dp-nav" onclick="navAbMonth('A',1)">›</button>
+                </div>
+                <div class="dp-grid-wrap">
+                  <div class="dp-calendar" id="calendarA1"></div>
+                  <div class="dp-calendar" id="calendarA2"></div>
+                </div>
+                <div class="dp-footer">
+                  <div class="dp-selected" id="selectedA">—</div>
+                  <div style="display:flex;gap:6px;">
+                    <button class="btn" style="padding:6px 12px;font-size:12px;" onclick="cancelAbPicker('A')">ยกเลิก</button>
+                    <button class="btn primary" style="padding:6px 12px;font-size:12px;" onclick="applyAbPicker('A')">ใช้งาน</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <span class="ab-vs">⇄</span>
+
+          <!-- ปุ่ม B -->
+          <div class="date-picker-wrap ab-picker-wrap" id="pickerBWrap">
+            <div class="dp-trigger" id="triggerB" onclick="toggleAbPicker('B')">
+              <span class="dp-icon">📅</span>
+              <span class="ab-label">B:</span>
+              <span class="dp-text" id="textB">เลือกช่วง B</span>
+              <span class="dp-chevron">▾</span>
+            </div>
+            <div class="date-picker-dropdown" id="dropdownB">
+              <div class="dp-presets">
+                <button class="dp-preset" onclick="abPreset('B','today')">วันนี้</button>
+                <button class="dp-preset" onclick="abPreset('B','yesterday')">เมื่อวาน</button>
+                <button class="dp-preset" onclick="abPreset('B','last7')">7 วันล่าสุด</button>
+                <button class="dp-preset" onclick="abPreset('B','last14')">14 วันล่าสุด</button>
+                <button class="dp-preset" onclick="abPreset('B','last30')">30 วันล่าสุด</button>
+                <button class="dp-preset" onclick="abPreset('B','thisMonth')">เดือนนี้</button>
+                <button class="dp-preset" onclick="abPreset('B','lastMonth')">เดือนที่แล้ว</button>
+                <button class="dp-preset" onclick="abPreset('B','thisYear')">ปีนี้</button>
+                <button class="dp-preset" onclick="abPreset('B','all')">ทั้งหมด</button>
+              </div>
+              <div class="dp-calendars">
+                <div class="dp-calendar-header">
+                  <button class="dp-nav" onclick="navAbMonth('B',-1)">‹</button>
+                  <div class="dp-month-labels">
+                    <div class="dp-month-label" id="monthLabelB1">—</div>
+                    <div class="dp-month-label" id="monthLabelB2">—</div>
+                  </div>
+                  <button class="dp-nav" onclick="navAbMonth('B',1)">›</button>
+                </div>
+                <div class="dp-grid-wrap">
+                  <div class="dp-calendar" id="calendarB1"></div>
+                  <div class="dp-calendar" id="calendarB2"></div>
+                </div>
+                <div class="dp-footer">
+                  <div class="dp-selected" id="selectedB">—</div>
+                  <div style="display:flex;gap:6px;">
+                    <button class="btn" style="padding:6px 12px;font-size:12px;" onclick="cancelAbPicker('B')">ยกเลิก</button>
+                    <button class="btn primary" style="padding:6px 12px;font-size:12px;" onclick="applyAbPicker('B')">ใช้งาน</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <span class="section-badge" id="tableBadge">— SKU</span>
+      </div>
+      <div class="table-container">
+        <table id="mainTable">
+          <thead>
+            <tr>
+              <th style="width:50px;">#</th>
+              <th>ชื่อสินค้า</th>
+              <th class="num" id="thGmv">GMV (฿)</th>
+              <th class="num" id="thVideo">🎬 วิดีโอ</th>
+              <th class="num" title="เพิ่ม/ลด เทียบกับช่วงก่อนหน้า">เทียบช่วงก่อน</th>
+              <th class="num" title="ค่าคอมที่จ่ายครีเอเตอร์ + % ของ GMV">ค่าคอม (฿)</th>
+              <th class="num" style="width:130px;" title="ยอดขายของสินค้านี้คิดเป็น % ของยอดขายรวมทั้งหมด">% ของยอดรวม</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMPTY STATE -->
+  <div class="empty-state" id="emptyState">
+    <div class="empty-icon">📈</div>
+    <div class="empty-title">ยังไม่มีข้อมูล</div>
+    <div class="empty-hint">อัปโหลดไฟล์ Excel เพื่อเริ่มดู Dashboard</div>
+  </div>
+
+  <div class="footer">
+    JLC ALL ONLINE — Dashboard generated by Claude · เก็บข้อมูลในเครื่อง (IndexedDB)
+  </div>
+
+</div>
+
+<script>
+// =================== MULTI-PLATFORM SUPPORT ===================
+// แต่ละ platform มี DB แยกกันสิ้นเชิง
+let currentPlatform = localStorage.getItem('jlc_current_platform') || 'tiktok';
+
+const PLATFORM_CONFIG = {
+  tiktok: {
+    name: 'TikTok',
+    fullName: 'TikTok Affiliate Center',
+    icon: '🎵',
+    color: '#00E5A0',
+    dbName: 'jlc_dashboard',
+    metricLabel: 'วิดีโอ',         // หัวคอลัมน์ในตาราง
+    metricLabelShort: 'คลิป',      // หน่วยตามหลังตัวเลข
+    metricIcon: '🎬',
+    moneyLabel: 'GMV',
+  },
+  shopee: {
+    name: 'Shopee',
+    fullName: 'Shopee Affiliate Center',
+    icon: '🛍️',
+    color: '#FF6F2C',
+    dbName: 'jlc_dashboard_shopee',
+    metricLabel: 'คำสั่งซื้อ',
+    metricLabelShort: 'ออเดอร์',
+    metricIcon: '🛒',
+    moneyLabel: 'ยอดขาย',
+  },
+  lazada: {
+    name: 'Lazada',
+    fullName: 'Lazada Affiliate Center',
+    icon: '🛒',
+    color: '#2D6FF0',
+    dbName: 'jlc_dashboard_lazada',
+    metricLabel: 'คำสั่งซื้อ',
+    metricLabelShort: 'ออเดอร์',
+    metricIcon: '🛒',
+    moneyLabel: 'ยอดขาย',
+  },
+};
+
+// Helper: ดึงค่า config ของ platform ปัจจุบัน
+function plat() { return PLATFORM_CONFIG[currentPlatform] || PLATFORM_CONFIG.tiktok; }
+
+function getCurrentDbName() {
+  return PLATFORM_CONFIG[currentPlatform]?.dbName || 'jlc_dashboard';
+}
+
+async function switchPlatform(platform) {
+  if (!PLATFORM_CONFIG[platform]) return;
+  if (platform === currentPlatform) return;
+
+  currentPlatform = platform;
+  localStorage.setItem('jlc_current_platform', platform);
+
+  // อัปเดต UI
+  applyPlatformTheme();
+
+  // โหลดข้อมูลใหม่จาก DB ของ platform นี้
+  // reset state
+  allData = [];
+  allImages = [];
+  imageMap = {};
+  dpState.appliedStart = null;
+  dpState.appliedEnd = null;
+  dpState.startDate = null;
+  dpState.endDate = null;
+  ab.A = { start: null, end: null, draftStart: null, draftEnd: null, viewY: null, viewM: null };
+  ab.B = { start: null, end: null, draftStart: null, draftEnd: null, viewY: null, viewM: null };
+
+  // reset ปุ่ม A/B label
+  const txtA = document.getElementById('textA');
+  const txtB = document.getElementById('textB');
+  if (txtA) txtA.textContent = 'เลือกช่วง A';
+  if (txtB) txtB.textContent = 'เลือกช่วง B';
+
+  await loadData();
+  await loadImages();
+  render();
+  showToast && showToast(`🔄 สลับมาที่ ${PLATFORM_CONFIG[platform].name}`, 'success');
+}
+
+function applyPlatformTheme() {
+  document.body.classList.remove('platform-tiktok', 'platform-shopee', 'platform-lazada');
+  document.body.classList.add('platform-' + currentPlatform);
+
+  document.querySelectorAll('.platform-tab').forEach(tab => {
+    tab.classList.toggle('active', tab.dataset.platform === currentPlatform);
+  });
+
+  const cfg = PLATFORM_CONFIG[currentPlatform];
+  const titleEl = document.getElementById('brandTitle');
+  if (titleEl) titleEl.textContent = cfg.fullName;
+
+  document.title = `JLC ${cfg.fullName}`;
+
+  // อัปเดต labels ในตาราง (สำหรับ Shopee จะเปลี่ยน "วิดีโอที่ติดตะกร้า" → "คำสั่งซื้อ")
+  const thVideo = document.getElementById('thVideo');
+  if (thVideo) thVideo.textContent = cfg.metricIcon + ' ' + cfg.metricLabel;
+
+  const thGmv = document.getElementById('thGmv');
+  if (thGmv) thGmv.textContent = cfg.moneyLabel + ' (฿)';
+
+  // อัปเดต chart title (ถ้ามี)
+  const chartTitle = document.getElementById('chartTitle');
+  if (chartTitle) chartTitle.textContent = `${cfg.metricIcon} ${cfg.metricLabel}รายวัน`;
+}
+
+// =================== INDEXEDDB STORAGE ===================
+const DB_VERSION = 3;
+const STORE_NAME = 'sales';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(getCurrentDbName(), DB_VERSION);
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => resolve(req.result);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        const store = db.createObjectStore(STORE_NAME, { keyPath: 'date' });
+        store.createIndex('date', 'date', { unique: true });
+      }
+      // สร้าง images store (ถ้ายังไม่มี — ไม่ลบของเดิม)
+      if (!db.objectStoreNames.contains('images')) {
+        db.createObjectStore('images', { keyPath: 'id' });
+      }
+    };
+  });
+}
+
+// === IMAGE STORE FUNCTIONS ===
+async function saveImage(image) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('images', 'readwrite');
+    const req = tx.objectStore('images').put(image);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+async function getAllImages() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('images', 'readonly');
+    const req = tx.objectStore('images').getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function deleteImage(id) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('images', 'readwrite');
+    const req = tx.objectStore('images').delete(id);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+async function updateImageMapping(id, productName) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('images', 'readwrite');
+    const store = tx.objectStore('images');
+    const getReq = store.get(id);
+    getReq.onsuccess = () => {
+      const img = getReq.result;
+      if (!img) return resolve();
+      img.productName = productName;
+      const putReq = store.put(img);
+      putReq.onsuccess = () => resolve();
+      putReq.onerror = () => reject(putReq.error);
+    };
+    getReq.onerror = () => reject(getReq.error);
+  });
+}
+
+async function saveDay(date, items, filename) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const req = store.put({ date, items, filename, uploadedAt: new Date().toISOString() });
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function getAllDays() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const store = tx.objectStore(STORE_NAME);
+    const req = store.getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function deleteDay(date) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const req = store.delete(date);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function clearAll() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const req = store.clear();
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// =================== STATE ===================
+let allData = []; // [{date, items: [{name, gmv, com, video}], filename}]
+let allImages = []; // [{id, filename, dataUrl, productName, createdAt}]
+let imageMap = {}; // productName → dataUrl (สำหรับ render เร็ว)
+// (currentMode removed — using dpState only)
+
+// =================== UTILS ===================
+const fmt = n => n.toLocaleString('en-US', {maximumFractionDigits: 2});
+const fmtMoney = n => '฿' + fmt(n);
+const fmtK = n => n >= 1000000 ? (n/1000000).toFixed(2) + 'M' : n >= 1000 ? (n/1000).toFixed(0) + 'K' : fmt(n);
+const fmtThaiDate = isoDate => {
+  const [y, m, d] = isoDate.split('-');
+  const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  return `${parseInt(d)} ${months[parseInt(m)-1]} ${y}`;
+};
+const fmtThaiMonth = (y, m) => {
+  const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  return `${months[m-1]} ${y}`;
+};
+
+// =================== EXCEL PARSING ===================
+function extractDateFromFilename(filename) {
+  // รูปแบบ 1: YYYY-MM-DD หรือ YYYY_MM_DD
+  let m = filename.match(/(\d{4})[-_](\d{2})[-_](\d{2})/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+
+  // รูปแบบ 2 (Lazada): YY-MM-DD เช่น "26-05-01" → "2026-05-01"
+  // ระวัง: ต้องไม่ตรง YYYY บางส่วน → ใช้ word boundary หรือ underscore/dot/end
+  m = filename.match(/[_\-\.](\d{2})-(\d{2})-(\d{2})(?=\.|$|_)/);
+  if (m) {
+    const yy = parseInt(m[1]);
+    // สมมติ 50-99 = 19xx, 00-49 = 20xx (สำหรับ Buddhist year 2026 = พ.ศ.2569 ก็ไม่ตรงกัน)
+    // ในที่นี้สมมติ 00-79 = 20xx, 80-99 = 19xx
+    const yyyy = yy < 80 ? 2000 + yy : 1900 + yy;
+    return `${yyyy}-${m[2]}-${m[3]}`;
+  }
+  return null;
+}
+
+// helper: แปลง "฿98,879.72" → 98879.72 (รองรับทุก currency + format)
+function cleanNumber(v) {
+  if (typeof v === 'number') return v;
+  if (v == null) return 0;
+  // ลบ ฿ $ € £ ¥ comma วรรค และอักขระไม่ใช่ตัวเลข/จุด/ลบ
+  const s = String(v).replace(/[฿$€£¥,\s]/g, '').replace(/[^\d.\-]/g, '').trim();
+  const n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+
+// หาแถว header จากชื่อคอลัมน์ที่คาดว่าจะมี
+function findHeaderRow(rows) {
+  // header markers — รองรับ 3 platforms
+  const markersTikTok = ['ชื่อสินค้า', 'GMV', 'ค่าคอม', 'วิดีโอ'];
+  const markersShopee = ['ชื่อสินค้า', 'ยอดขาย', 'ค่าคอม', 'คำสั่งซื้อ'];
+  const markersLazada = ['Product Name', 'Revenue', 'Orders', 'Est. Spend'];
+  for (let i = 0; i < Math.min(rows.length, 10); i++) {
+    const row = rows[i] || [];
+    const text = row.map(c => String(c || '')).join('|');
+    const hitsTk = markersTikTok.filter(m => text.includes(m)).length;
+    const hitsSp = markersShopee.filter(m => text.includes(m)).length;
+    const hitsLz = markersLazada.filter(m => text.includes(m)).length;
+    if (hitsTk >= 3 || hitsSp >= 3 || hitsLz >= 3) return i;
+  }
+  return 0;
+}
+
+// หา column index จาก header (จับจากชื่ออย่างเดียว ไม่อิงตำแหน่ง)
+// รองรับทั้ง TikTok (GMV, วิดีโอ, ค่าคอม) และ Shopee (ยอดขาย, คำสั่งซื้อ, ค่าคอมมิชชั่น)
+function mapColumns(headerRow) {
+  // รองรับ 3 platforms:
+  //   TikTok: ชื่อสินค้า / GMV / ค่าคอม / วิดีโอ
+  //   Shopee: ชื่อสินค้า / ยอดขาย / ค่าคอม / คำสั่งซื้อ
+  //   Lazada: Product Name / Revenue / Est. Spend / Orders
+  const cols = { name: -1, gmv: -1, com: -1, video: -1, orders: -1 };
+  for (let i = 0; i < headerRow.length; i++) {
+    const h = String(headerRow[i] || '').trim();
+    const hLower = h.toLowerCase();
+
+    // === NAME ===
+    if (cols.name < 0 && (
+      h === 'ชื่อสินค้า' ||
+      hLower === 'product name' ||
+      hLower === 'item name'
+    )) {
+      cols.name = i;
+      continue;
+    }
+
+    // === GMV / ยอดขาย / Revenue ===
+    if (cols.gmv < 0) {
+      if (hLower.includes('gmv') && !h.includes('คืน') && !hLower.includes('refund')) {
+        cols.gmv = i;
+        continue;
+      }
+      if (h.startsWith('ยอดขาย') && !h.includes('คืน')) {
+        cols.gmv = i;
+        continue;
+      }
+      if (hLower === 'revenue') {
+        cols.gmv = i;
+        continue;
+      }
+    }
+
+    // === COMMISSION / ค่าคอม / Est. Spend ===
+    if (cols.com < 0) {
+      if (h.includes('ค่าคอม') || hLower.includes('commission')) {
+        cols.com = i;
+        continue;
+      }
+      // Lazada: "Est. Spend" / "Est Spend" / "Estimated Spend"
+      if (hLower === 'est. spend' || hLower === 'est spend' || hLower === 'estimated spend') {
+        cols.com = i;
+        continue;
+      }
+    }
+
+    // === VIDEO (TikTok only) ===
+    if (cols.video < 0 && h === 'วิดีโอ') {
+      cols.video = i;
+      continue;
+    }
+
+    // === ORDERS / คำสั่งซื้อ ===
+    if (cols.orders < 0 && (h === 'คำสั่งซื้อ' || hLower === 'orders')) {
+      cols.orders = i;
+      continue;
+    }
+  }
+  return cols;
+}
+
+function parseExcelFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+        // หา header แถวเอง
+        const headerIdx = findHeaderRow(rows);
+        const headerRow = rows[headerIdx] || [];
+
+        // หา column index จากชื่อ
+        const cols = mapColumns(headerRow);
+
+        // Debug info
+        const debug = {
+          sheetName: wb.SheetNames[0],
+          totalRows: rows.length,
+          headerRowIndex: headerIdx,
+          headerRow: headerRow,
+          mappedColumns: cols,
+        };
+
+        // ตรวจคอลัมน์ — ต้องมี name + gmv + com + (video หรือ orders)
+        const missing = [];
+        if (cols.name < 0) missing.push('ชื่อสินค้า');
+        if (cols.gmv < 0) missing.push('GMV/ยอดขาย');
+        if (cols.com < 0) missing.push('ค่าคอม');
+        if (cols.video < 0 && cols.orders < 0) missing.push('วิดีโอ/คำสั่งซื้อ');
+        if (missing.length > 0) {
+          debug.missing = missing;
+          return resolve({
+            items: [],
+            debug,
+            error: `ไม่พบคอลัมน์: ${missing.join(', ')} | header ที่เจอ: [${headerRow.filter(x=>x).join(' | ')}]`
+          });
+        }
+
+        const items = [];
+        for (let i = headerIdx + 1; i < rows.length; i++) {
+          const row = rows[i];
+          if (!row || row.length === 0) continue;
+          const name = String(row[cols.name] || '').trim();
+          if (!name) continue;
+          if (/^(รวม|total|summary|sum|grand)/i.test(name)) continue;
+
+          // ค่า "metric" หลัก — TikTok ใช้ video, Shopee ใช้ orders
+          // เก็บใน field "video" เพื่อให้ logic เดิมทำงานได้ + เก็บ orders แยกด้วย
+          const videoVal = cols.video >= 0 ? Math.round(cleanNumber(row[cols.video])) : 0;
+          const ordersVal = cols.orders >= 0 ? Math.round(cleanNumber(row[cols.orders])) : 0;
+
+          items.push({
+            name,
+            gmv: cleanNumber(row[cols.gmv]),
+            com: cleanNumber(row[cols.com]),
+            video: videoVal || ordersVal,  // ใช้ metric ที่มี (TikTok=video, Shopee=orders)
+            orders: ordersVal,
+          });
+        }
+
+        debug.itemsParsed = items.length;
+        debug.totalGMV = items.reduce((s,x) => s+x.gmv, 0);
+
+        resolve({ items, debug });
+      } catch (err) {
+        reject(err);
+      }
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+// =================== UPLOAD HANDLERS ===================
+async function handleFiles(files) {
+  const results = { success: [], error: [] };
+
+  for (const file of files) {
+    const date = extractDateFromFilename(file.name);
+    if (!date) {
+      results.error.push(`${file.name} → ไม่พบวันที่ในชื่อไฟล์ (ต้องมี YYYY-MM-DD)`);
+      continue;
+    }
+
+    try {
+      const result = await parseExcelFile(file);
+      const { items, debug, error } = result;
+      if (error) {
+        results.error.push(`${file.name} → ${error}`);
+        continue;
+      }
+      if (items.length === 0) {
+        results.error.push(`${file.name} → ไม่พบข้อมูลในไฟล์`);
+        continue;
+      }
+      if (debug.totalGMV === 0) {
+        results.error.push(`${file.name} → พบ ${items.length} รายการแต่ GMV เป็น 0 | คอลัมน์ที่จับได้: ${JSON.stringify(debug.mappedColumns)}`);
+        continue;
+      }
+      await saveDay(date, items, file.name);
+      results.success.push(`${file.name} → ${items.length} รายการ (GMV รวม ฿${debug.totalGMV.toLocaleString('en-US',{maximumFractionDigits:2})})`);
+    } catch (err) {
+      results.error.push(`${file.name} → ${err.message}`);
+    }
+  }
+
+  // Show toast
+  let msg = '';
+  if (results.success.length > 0) {
+    msg += `✅ สำเร็จ ${results.success.length} ไฟล์\n` + results.success.join('\n');
+  }
+  if (results.error.length > 0) {
+    if (msg) msg += '\n\n';
+    msg += `⚠️ ไม่สำเร็จ ${results.error.length} ไฟล์\n` + results.error.join('\n');
+  }
+  showToast(msg, results.error.length === 0 ? 'success' : (results.success.length === 0 ? 'error' : 'success'));
+
+  await loadData();
+  // ถ้า modal เปิดอยู่ ให้ refresh ด้วย
+  if (document.getElementById('fileModal').classList.contains('show')) {
+    renderModalContent();
+  }
+}
+
+// Drag & Drop ที่ window (ลากเข้าที่ไหนก็ได้)
+window.addEventListener('dragover', (e) => { e.preventDefault(); });
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  if (e.dataTransfer.files.length > 0) {
+    handleFiles(Array.from(e.dataTransfer.files));
+  }
+});
+document.getElementById('fileInput').addEventListener('change', (e) => {
+  handleFiles(Array.from(e.target.files));
+  e.target.value = '';
+});
+
+// TOAST helper
+function showToast(message, type) {
+  const t = document.getElementById('toast');
+  t.textContent = message;
+  t.className = 'toast ' + type;
+  t.style.display = 'block';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.style.display = 'none'; }, 6000);
+}
+
+// MODAL helpers
+function openModal() {
+  document.getElementById('fileModal').classList.add('show');
+  renderModalContent();
+}
+function closeModal() {
+  document.getElementById('fileModal').classList.remove('show');
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+});
+
+function renderModalContent() {
+  const body = document.getElementById('modalBody');
+  const info = document.getElementById('modalInfo');
+  if (allData.length === 0) {
+    body.innerHTML = `
+      <div class="file-empty">
+        <div class="empty-big">📂</div>
+        <div>ยังไม่มีไฟล์ที่อัปโหลด</div>
+        <div style="margin-top:8px;font-size:12px;">ตั้งชื่อไฟล์เป็น <code style="background:var(--bg);padding:2px 6px;border-radius:4px;color:var(--green);">ListProducts_YYYY-MM-DD.xlsx</code></div>
+      </div>`;
+    info.textContent = '0 ไฟล์';
+    return;
+  }
+
+  const sorted = [...allData].sort((a,b) => b.date.localeCompare(a.date));
+  body.innerHTML = `
+    <table class="file-table">
+      <thead>
+        <tr>
+          <th>วันที่</th>
+          <th>ชื่อไฟล์</th>
+          <th class="num">SKU</th>
+          <th class="num">GMV</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        ${sorted.map(d => {
+          const gmv = d.items.reduce((s,i)=>s+i.gmv,0);
+          return `
+            <tr>
+              <td><strong>${fmtThaiDate(d.date)}</strong></td>
+              <td style="color:var(--text-dim);font-family:'SF Mono',Monaco,monospace;font-size:11px;">${d.filename||'—'}</td>
+              <td class="num">${d.items.length}</td>
+              <td class="num gmv-val">${fmtMoney(gmv)}</td>
+              <td><button class="del-btn" onclick="removeDayFromModal('${d.date}')">ลบ</button></td>
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+  info.textContent = `${allData.length} ไฟล์ • SKU รวม ${allData.reduce((s,d)=>s+d.items.length,0)}`;
+}
+
+async function removeDayFromModal(date) {
+  if (!confirm(`ลบข้อมูลวันที่ ${date} ?`)) return;
+  await deleteDay(date);
+  await loadData();
+  renderModalContent();
+}
+
+// =================== MODAL TABS ===================
+let currentTab = 'files';
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.modal-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  renderModalContent();
+}
+
+// override renderModalContent to support tabs
+function renderModalContent() {
+  if (currentTab === 'files') renderFilesTab();
+  else if (currentTab === 'images') renderImagesTab();
+}
+
+function renderFilesTab() {
+  const body = document.getElementById('modalBody');
+  const info = document.getElementById('modalInfo');
+  const actions = document.getElementById('modalActions');
+  actions.innerHTML = `
+    <button class="btn" onclick="document.getElementById('fileInput').click()">📤 อัปโหลดเพิ่ม</button>
+    <button class="btn danger" onclick="clearAllData()">🗑️ ล้างทั้งหมด</button>
+  `;
+
+  if (allData.length === 0) {
+    body.innerHTML = `
+      <div class="file-empty">
+        <div class="empty-big">📂</div>
+        <div>ยังไม่มีไฟล์ที่อัปโหลด</div>
+        <div style="margin-top:8px;font-size:12px;">ตั้งชื่อไฟล์เป็น <code style="background:var(--bg);padding:2px 6px;border-radius:4px;color:var(--green);">ListProducts_YYYY-MM-DD.xlsx</code></div>
+      </div>`;
+    info.textContent = '0 ไฟล์';
+    return;
+  }
+
+  const sorted = [...allData].sort((a,b) => b.date.localeCompare(a.date));
+  body.innerHTML = `
+    <table class="file-table">
+      <thead>
+        <tr>
+          <th>วันที่</th>
+          <th>ชื่อไฟล์</th>
+          <th class="num">SKU</th>
+          <th class="num">GMV</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        ${sorted.map(d => {
+          const gmv = d.items.reduce((s,i)=>s+i.gmv,0);
+          return `
+            <tr>
+              <td><strong>${fmtThaiDate(d.date)}</strong></td>
+              <td style="color:var(--text-dim);font-family:'SF Mono',Monaco,monospace;font-size:11px;">${d.filename||'—'}</td>
+              <td class="num">${d.items.length}</td>
+              <td class="num gmv-val">${fmtMoney(gmv)}</td>
+              <td><button class="del-btn" onclick="removeDayFromModal('${d.date}')">ลบ</button></td>
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+  info.textContent = `${allData.length} ไฟล์ • SKU รวม ${allData.reduce((s,d)=>s+d.items.length,0)}`;
+}
+
+function renderImagesTab() {
+  const body = document.getElementById('modalBody');
+  const info = document.getElementById('modalInfo');
+  const actions = document.getElementById('modalActions');
+
+  // รวบรวมชื่อสินค้าทั้งหมดจาก Excel
+  const allProductNames = new Set();
+  allData.forEach(d => d.items.forEach(it => allProductNames.add(it.name)));
+  const productList = [...allProductNames].sort();
+
+  if (productList.length === 0) {
+    actions.innerHTML = '';
+    body.innerHTML = `
+      <div class="image-empty">
+        <div class="big">📦</div>
+        <div>ยังไม่มีรายการสินค้า</div>
+        <div style="margin-top:6px;font-size:12px;">อัปไฟล์ Excel ก่อน แล้วกลับมาที่ tab นี้</div>
+      </div>`;
+    info.textContent = '0 สินค้า';
+    return;
+  }
+
+  // นับสถานะ
+  const mappedCount = productList.filter(p => imageMap[p]).length;
+  const emptyCount = productList.length - mappedCount;
+
+  actions.innerHTML = `
+    <span style="font-size:12px;color:var(--text-mute);">💡 คลิก + เพื่อเลือกรูป (บันทึกอัตโนมัติ)</span>
+  `;
+
+  body.innerHTML = `
+    <!-- TOP CONTROLS -->
+    <div class="img-controls">
+      <input type="text" class="img-search" id="imgSearch" placeholder="🔍 ค้นหาสินค้า..." oninput="filterProductRows()" value="${productSearchText||''}">
+      <label class="img-filter-toggle">
+        <input type="checkbox" id="imgFilterUnmatched" onchange="filterProductRows()" ${filterUnmatchedOnly?'checked':''}>
+        <span>เฉพาะที่ยังไม่มีรูป</span>
+      </label>
+    </div>
+
+    <!-- STATS BAR -->
+    <div class="img-stats-bar">
+      <span class="stat-pill saved">✓ มีรูป: ${mappedCount}</span>
+      
+      <span class="stat-pill empty">○ ยังไม่มี: ${emptyCount}</span>
+      <span class="stat-pill total">รวม: ${productList.length}</span>
+    </div>
+
+    <!-- PRODUCT LIST -->
+    <div class="product-image-list" id="productImageList">
+      ${productList.map(name => renderProductRow(name)).join('')}
+    </div>
+  `;
+
+  info.textContent = `${productList.length} สินค้า • มีรูปแล้ว ${mappedCount} / ${productList.length}`;
+
+  // Apply filter ถ้ามี
+  if (productSearchText || filterUnmatchedOnly) filterProductRows();
+}
+
+// Render 1 แถว product (ชื่อ + slot รูป) — 2 states เท่านั้น
+function renderProductRow(productName) {
+  const safeForJs = productName.replace(/'/g, "\\'").replace(/"/g,'&quot;');
+  const safeForAttr = productName.replace(/"/g,'&quot;');
+  const savedUrl = imageMap[productName];
+
+  let frameHtml, actionsHtml, statusClass;
+
+  if (savedUrl) {
+    // SAVED — มีรูปแล้ว
+    statusClass = 'is-saved';
+    frameHtml = `
+      <div class="row-frame is-saved"
+           style="background-image:url('${savedUrl}')"
+           onclick="openLightbox('${safeForJs}')"
+           title="คลิกดูรูปใหญ่"></div>`;
+    actionsHtml = `
+      <button class="slot-btn" onclick="pickImageForProduct('${safeForJs}')" title="เปลี่ยนรูป">🔄 เปลี่ยน</button>
+      <button class="slot-btn del" onclick="removeSavedImage('${safeForJs}')" title="ลบรูป">🗑️ ลบ</button>
+    `;
+  } else {
+    // EMPTY — ยังไม่มีรูป
+    statusClass = 'is-empty';
+    frameHtml = `
+      <div class="row-frame is-empty"
+           onclick="pickImageForProduct('${safeForJs}')"
+           data-product="${safeForAttr}"
+           title="คลิกเพื่อเลือกรูป หรือลากมาวาง">
+        <span class="plus-icon-big">+</span>
+      </div>`;
+    actionsHtml = `
+      <button class="slot-btn primary-btn" onclick="pickImageForProduct('${safeForJs}')">📤 เลือกรูป</button>
+    `;
+  }
+
+  return `
+    <div class="product-row ${statusClass}" data-product-name="${safeForAttr}">
+      ${frameHtml}
+      <div class="product-row-name" title="${safeForAttr}">${productName}</div>
+      <div class="product-row-actions">${actionsHtml}</div>
+    </div>
+  `;
+}
+
+// State สำหรับ search/filter
+let productSearchText = '';
+let filterUnmatchedOnly = false;
+
+function filterProductRows() {
+  const searchEl = document.getElementById('imgSearch');
+  const filterEl = document.getElementById('imgFilterUnmatched');
+  if (!searchEl) return;
+  productSearchText = searchEl.value.toLowerCase();
+  filterUnmatchedOnly = filterEl.checked;
+
+  document.querySelectorAll('.product-row').forEach(row => {
+    const name = row.dataset.productName || '';
+    let show = true;
+    // unmatched filter
+    if (filterUnmatchedOnly && (imageMap[name] || pendingImages[name])) show = false;
+    // search filter
+    if (show && productSearchText) {
+      if (!name.toLowerCase().includes(productSearchText)) show = false;
+    }
+    row.style.display = show ? '' : 'none';
+  });
+}
+
+// บันทึก preview ทั้งหมดในครั้งเดียว
+
+
+// =================== IMAGE HANDLERS ===================
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
+  });
+}
+
+// ลด resolution รูปก่อนเก็บ (ประหยัด storage)
+async function compressImage(dataUrl, maxSize = 400) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      let { width, height } = img;
+      if (width > maxSize || height > maxSize) {
+        const ratio = Math.min(maxSize/width, maxSize/height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => resolve(dataUrl); // fallback
+    img.src = dataUrl;
+  });
+}
+
+
+
+// =================== AUTO-MATCH ===================
+// คะแนนความเหมือนของชื่อ — เอาคำสำคัญในชื่อไฟล์ไปหาในชื่อสินค้า
+
+
+
+
+
+// =================== LIGHTBOX ===================
+function openLightbox(productName) {
+  const url = imageMap[productName];
+  if (!url) return;
+  document.getElementById('lightboxImg').src = url;
+  document.getElementById('lightboxCaption').textContent = productName;
+  document.getElementById('lightbox').classList.add('show');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('show');
+}
+
+// =================== PRODUCT SLOT (รูป + ปุ่มบันทึก) ===================
+// State: เก็บรูป preview ที่ยังไม่บันทึก
+// pendingImages = { productName: dataUrl }
+let pendingImages = {};
+
+// Render slot HTML สำหรับ 1 สินค้า — 2 states (Empty / Saved) เลือกรูปแล้วบันทึกทันที
+function renderProductSlot(productName) {
+  const safeForJs = productName.replace(/'/g, "\\'").replace(/"/g,'&quot;');
+  const safeForAttr = productName.replace(/"/g,'&quot;');
+  const savedUrl = imageMap[productName];
+
+  if (savedUrl) {
+    // SAVED state — มีรูปแล้ว
+    // ใช้ data-action + data-product แทน inline onclick (กันปัญหา string escape)
+    return `
+      <div class="product-slot">
+        <div class="product-frame is-saved"
+             style="background-image:url('${savedUrl}')"
+             data-action="lightbox"
+             data-product="${safeForAttr}"
+             title="คลิกดูรูปใหญ่">
+          <button class="thumb-x"
+                  data-action="remove-image"
+                  data-product="${safeForAttr}"
+                  title="ลบรูปนี้ (และใส่รูปใหม่ได้)"
+                  type="button">×</button>
+        </div>
+      </div>
+    `;
+  }
+
+  // EMPTY state — ยังไม่มีรูป
+  return `
+    <div class="product-slot">
+      <div class="product-frame is-empty"
+           data-action="pick-image"
+           data-product="${safeForAttr}"
+           title="คลิกเพื่อเลือกรูป">
+        <span class="plus-icon">+</span>
+      </div>
+    </div>
+  `;
+}
+
+// เลือกไฟล์รูปสำหรับ product นี้ — บันทึกทันที (ไม่ต้องกด preview/save แยก)
+function pickImageForProduct(productName) {
+  const tmpInput = document.createElement('input');
+  tmpInput.type = 'file';
+  tmpInput.accept = 'image/*';
+  tmpInput.onchange = async (e) => {
+    const file = e.target.files[0];
+    if (file) await saveImageDirectly(file, productName);
+  };
+  tmpInput.click();
+}
+
+// บันทึกรูปทันที — ไม่มี preview state
+async function saveImageDirectly(file, productName) {
+  if (!file.type.startsWith('image/')) {
+    showToast('⚠️ ไฟล์ต้องเป็นรูปภาพ', 'error');
+    return;
+  }
+  try {
+    const rawDataUrl = await fileToDataUrl(file);
+    const dataUrl = await compressImage(rawDataUrl);
+    // ลบรูปเก่าของ product นี้ก่อน (ถ้ามี)
+    const existing = allImages.filter(img => img.productName === productName);
+    for (const img of existing) await deleteImage(img.id);
+    // บันทึกใหม่
+    const id = 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2,8);
+    await saveImage({
+      id,
+      filename: file.name,
+      dataUrl,
+      productName,
+      createdAt: new Date().toISOString(),
+    });
+    // เคลียร์ pending ถ้ามี
+    delete pendingImages[productName];
+    await loadImages();
+    render();
+    if (document.getElementById('fileModal').classList.contains('show')) {
+      renderModalContent();
+    }
+    showToast(`✅ บันทึกรูปให้ "${productName.slice(0,40)}${productName.length>40?'…':''}" แล้ว`, 'success');
+  } catch (err) {
+    showToast(`⚠️ ${err.message}`, 'error');
+  }
+}
+
+// โหลดรูปลง preview (ยังไม่บันทึก)
+
+// กดบันทึก → save ลง IndexedDB จริง
+
+// ยกเลิก preview (ไม่บันทึก)
+
+// ดูรูป preview ขนาดใหญ่
+
+// ลบรูปที่บันทึกแล้ว
+async function removeSavedImage(productName) {
+  // ใช้ custom modal แทน confirm() เพื่อให้เห็นชัด ไม่หลุดบน mobile
+  const confirmed = await showConfirmModal(productName);
+  if (!confirmed) {
+    return;
+  }
+  try {
+    const target = allImages.filter(img => img.productName === productName);
+    if (target.length === 0) {
+      showToast(`⚠️ ไม่พบรูปของสินค้านี้ (อาจถูกลบไปแล้ว)`, 'error');
+      return;
+    }
+    for (const img of target) {
+      await deleteImage(img.id);
+    }
+    await loadImages();
+    render();
+    if (document.getElementById('fileModal') && document.getElementById('fileModal').classList.contains('show')) {
+      renderModalContent();
+    }
+    showToast(`✅ ลบรูปแล้ว — กรอบ + กลับมาให้กดเพิ่มรูปใหม่`, 'success');
+  } catch (err) {
+    console.error('[removeSavedImage] error:', err);
+    showToast(`⚠️ ลบไม่สำเร็จ: ${err.message}`, 'error');
+  }
+}
+
+// Custom Confirm Modal — สวย + เห็นชัด ไม่หลุดบน mobile
+function showConfirmModal(productName) {
+  return new Promise((resolve) => {
+    const existing = document.getElementById('confirmModal');
+    if (existing) existing.remove();
+    const shortName = productName.length > 60 ? productName.slice(0,60) + '…' : productName;
+    const savedUrl = imageMap[productName];
+    const imgHtml = savedUrl
+      ? `<div class="confirm-img" style="background-image:url('${savedUrl.replace(/'/g,"\\\'")}')"></div>`
+      : '';
+    const modal = document.createElement('div');
+    modal.id = 'confirmModal';
+    modal.className = 'confirm-modal-overlay';
+    modal.innerHTML = `
+      <div class="confirm-modal-box">
+        <div class="confirm-modal-header">
+          <span class="confirm-modal-icon">🗑️</span>
+          <span class="confirm-modal-title">ลบรูปสินค้านี้?</span>
+        </div>
+        <div class="confirm-modal-body">
+          ${imgHtml}
+          <div class="confirm-modal-product">${shortName}</div>
+        </div>
+        <div class="confirm-modal-actions">
+          <button class="confirm-modal-btn cancel" id="confirmCancel">ยกเลิก</button>
+          <button class="confirm-modal-btn confirm" id="confirmOk">🗑️ ลบรูป</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    // animate in
+    requestAnimationFrame(() => modal.classList.add('show'));
+    const close = (result) => {
+      modal.classList.remove('show');
+      setTimeout(() => modal.remove(), 200);
+      resolve(result);
+    };
+    document.getElementById('confirmOk').addEventListener('click', () => close(true));
+    document.getElementById('confirmCancel').addEventListener('click', () => close(false));
+    modal.addEventListener('click', (e) => { if (e.target === modal) close(false); });
+    document.addEventListener('keydown', function onEsc(e) {
+      if (e.key === 'Escape') { document.removeEventListener('keydown', onEsc); close(false); }
+    });
+  });
+}
+
+// === Drag & Drop ลงบนกรอบ empty ตรงๆ (ทั้ง .product-frame และ .row-frame) ===
+function findEmptyFrame(target) {
+  return target.closest('.product-frame.is-empty') || target.closest('.row-frame.is-empty');
+}
+document.addEventListener('dragover', (e) => {
+  const target = findEmptyFrame(e.target);
+  if (target) {
+    e.preventDefault();
+    e.stopPropagation();
+    target.classList.add('drag-over');
+  }
+});
+document.addEventListener('dragleave', (e) => {
+  const target = findEmptyFrame(e.target);
+  if (target) target.classList.remove('drag-over');
+});
+document.addEventListener('drop', (e) => {
+  const target = findEmptyFrame(e.target);
+  if (!target) return;
+  e.preventDefault();
+  e.stopPropagation();
+  target.classList.remove('drag-over');
+  const product = target.dataset.product;
+  const file = e.dataTransfer.files[0];
+  if (file && product) {
+    saveImageDirectly(file, product);
+  }
+}, true);
+
+// =================== LOAD IMAGES ===================
+async function loadImages() {
+  allImages = await getAllImages();
+  imageMap = {};
+  allImages.forEach(img => {
+    if (img.productName) imageMap[img.productName] = img.dataUrl;
+  });
+  updateImageCount();
+}
+
+function updateImageCount() {
+  const el = document.getElementById('imageCount');
+  if (el) el.textContent = allImages.length > 0 ? `(${allImages.length})` : '';
+}
+
+async function resetAllImages() {
+  const count = allImages.length;
+  const pendingCount = Object.keys(pendingImages || {}).length;
+  if (count === 0 && pendingCount === 0) {
+    showToast('ไม่มีรูปให้ล้าง', 'success');
+    return;
+  }
+  const msg = `ล้างรูปสินค้าทั้งหมด ${count} รูป${pendingCount>0 ? ` + พรีวิว ${pendingCount} รูป` : ''}? \n\nการกระทำนี้ย้อนกลับไม่ได้`;
+  if (!confirm(msg)) return;
+  try {
+    // ลบใน IndexedDB ทั้งหมด
+    for (const img of allImages) {
+      await deleteImage(img.id);
+    }
+    // ลบ pending preview ด้วย
+    pendingImages = {};
+    await loadImages();
+    render();
+    if (document.getElementById('fileModal').classList.contains('show')) {
+      renderModalContent();
+    }
+    showToast(`✅ ล้างรูปแล้ว ${count} รูป`, 'success');
+  } catch (err) {
+    showToast(`⚠️ ล้างไม่สำเร็จ: ${err.message}`, 'error');
+  }
+}
+
+// =================== LOAD DATA ===================
+async function loadData() {
+  allData = await getAllDays();
+  allData.sort((a,b) => a.date.localeCompare(b.date));
+  await loadImages();
+  updateFileCount();
+  if (allData.length === 0) {
+    document.getElementById('emptyState').style.display = 'block';
+    document.getElementById('dashboardContent').style.display = 'none';
+    document.getElementById('filterBar').style.display = 'none';
+  } else {
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('dashboardContent').style.display = 'block';
+    document.getElementById('filterBar').style.display = 'block';
+    // ถ้ายังไม่เคย apply → set default จากข้อมูล
+    if (!dpState.appliedStart || !dpState.appliedEnd) {
+      initDatePickerFromData();
+    }
+    render();
+  }
+}
+
+function updateFileCount() {
+  const el = document.getElementById('fileCount');
+  if (el) el.textContent = allData.length > 0 ? `(${allData.length})` : '';
+}
+
+async function clearAllData() {
+  if (!confirm('ลบข้อมูลทั้งหมด? การกระทำนี้ไม่สามารถย้อนกลับได้')) return;
+  await clearAll();
+  await loadData();
+}
+
+// =================== DATE PICKER STATE ===================
+// =================== A/B PICKER (2 ปุ่มเทียบช่วง อิสระจากกัน) ===================
+const ab = {
+  A: { start: null, end: null, draftStart: null, draftEnd: null, viewY: null, viewM: null },
+  B: { start: null, end: null, draftStart: null, draftEnd: null, viewY: null, viewM: null },
+};
+
+function toggleAbPicker(key) {
+  const dd = document.getElementById('dropdown' + key);
+  if (!dd) return;
+  // ปิด picker อื่น
+  document.getElementById('datePickerDropdown')?.classList.remove('show');
+  const other = key === 'A' ? 'B' : 'A';
+  document.getElementById('dropdown' + other)?.classList.remove('show');
+  // toggle
+  const isOpen = dd.classList.contains('show');
+  if (isOpen) {
+    dd.classList.remove('show');
+  } else {
+    dd.classList.add('show');
+    initAbCalendar(key);
+  }
+}
+
+// คลิกข้างนอก → ปิด
+document.addEventListener('click', function(e) {
+  ['A', 'B'].forEach(k => {
+    const wrap = document.getElementById('picker' + k + 'Wrap');
+    if (!wrap) return;
+    const dd = document.getElementById('dropdown' + k);
+    if (!dd || !dd.classList.contains('show')) return;
+    if (!wrap.contains(e.target)) dd.classList.remove('show');
+  });
+});
+
+// ESC → ปิดทั้งคู่
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    document.getElementById('dropdownA')?.classList.remove('show');
+    document.getElementById('dropdownB')?.classList.remove('show');
+  }
+});
+
+// === Preset ===
+function abPreset(key, preset) {
+  const today = new Date();
+  const todayIso = today.toISOString().slice(0,10);
+  let s, e;
+  switch (preset) {
+    case 'today': s = e = todayIso; break;
+    case 'yesterday': {
+      const y = new Date(today); y.setDate(y.getDate()-1);
+      s = e = y.toISOString().slice(0,10);
+      break;
+    }
+    case 'last7': {
+      const start = new Date(today); start.setDate(start.getDate()-6);
+      s = start.toISOString().slice(0,10);
+      e = todayIso;
+      break;
+    }
+    case 'last14': {
+      const start = new Date(today); start.setDate(start.getDate()-13);
+      s = start.toISOString().slice(0,10);
+      e = todayIso;
+      break;
+    }
+    case 'last30': {
+      const start = new Date(today); start.setDate(start.getDate()-29);
+      s = start.toISOString().slice(0,10);
+      e = todayIso;
+      break;
+    }
+    case 'thisMonth': {
+      s = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0,10);
+      e = todayIso;
+      break;
+    }
+    case 'lastMonth': {
+      const first = new Date(today.getFullYear(), today.getMonth()-1, 1);
+      const last = new Date(today.getFullYear(), today.getMonth(), 0);
+      s = first.toISOString().slice(0,10);
+      e = last.toISOString().slice(0,10);
+      break;
+    }
+    case 'thisYear': {
+      s = new Date(today.getFullYear(), 0, 1).toISOString().slice(0,10);
+      e = todayIso;
+      break;
+    }
+    case 'all': {
+      if (allData.length === 0) { showToast('⚠️ ยังไม่มีข้อมูล','error'); return; }
+      const dates = allData.map(d => d.date).sort();
+      s = dates[0];
+      e = dates[dates.length-1];
+      break;
+    }
+  }
+  ab[key].draftStart = s;
+  ab[key].draftEnd = e;
+  applyAbPicker(key);
+}
+
+// === Init Calendar ===
+function initAbCalendar(key) {
+  const state = ab[key];
+  // ถ้ามี start แล้ว → ใช้เป็น draft
+  if (!state.draftStart) {
+    state.draftStart = state.start;
+    state.draftEnd = state.end;
+  }
+  // set view month
+  const today = new Date();
+  if (state.draftStart) {
+    const p = isoToParts(state.draftStart);
+    state.viewY = p.y;
+    state.viewM = p.m;
+  } else {
+    state.viewY = today.getFullYear();
+    state.viewM = today.getMonth() + 1;
+  }
+  renderAbCalendar(key);
+}
+
+function navAbMonth(key, delta) {
+  const state = ab[key];
+  const n = addMonths(state.viewY, state.viewM, delta);
+  state.viewY = n.y;
+  state.viewM = n.m;
+  renderAbCalendar(key);
+}
+
+function renderAbCalendar(key) {
+  const state = ab[key];
+  const p1 = { y: state.viewY, m: state.viewM };
+  const p2 = addMonths(state.viewY, state.viewM, 1);
+
+  const lbl1 = document.getElementById('monthLabel' + key + '1');
+  const lbl2 = document.getElementById('monthLabel' + key + '2');
+  if (lbl1) lbl1.textContent = fmtThaiMonth(p1.y, p1.m);
+  if (lbl2) lbl2.textContent = fmtThaiMonth(p2.y, p2.m);
+
+  const cal1 = document.getElementById('calendar' + key + '1');
+  const cal2 = document.getElementById('calendar' + key + '2');
+  if (cal1) cal1.innerHTML = buildAbCalendarHtml(key, p1.y, p1.m);
+  if (cal2) cal2.innerHTML = buildAbCalendarHtml(key, p2.y, p2.m);
+
+  const sel = document.getElementById('selected' + key);
+  if (sel) {
+    if (state.draftStart && state.draftEnd) {
+      const days = daysBetween(state.draftStart, state.draftEnd) + 1;
+      sel.textContent = `${fmtThaiDate(state.draftStart)} – ${fmtThaiDate(state.draftEnd)} (${days} วัน)`;
+    } else if (state.draftStart) {
+      sel.textContent = `${fmtThaiDate(state.draftStart)} — เลือกวันสิ้นสุด`;
+    } else {
+      sel.textContent = 'เลือกวันเริ่มต้น';
+    }
+  }
+}
+
+function buildAbCalendarHtml(key, year, month) {
+  const state = ab[key];
+  const firstDay = new Date(year, month-1, 1);
+  const lastDate = new Date(year, month, 0).getDate();
+  const startWeekday = firstDay.getDay();
+  const todayStr = todayIso();
+
+  // สร้าง output แบบเดียวกับ buildCalendarHtml (ของปุ่มบน)
+  // ส่งกลับ child elements ของ .dp-calendar grid
+  let html = '';
+  // หัวคอลัมน์: อา จ อ พ พฤ ศ ส
+  ['อา','จ','อ','พ','พฤ','ศ','ส'].forEach(d => html += `<div class="dp-dow">${d}</div>`);
+  // ช่องว่างก่อนวันที่ 1
+  for (let i=0; i<startWeekday; i++) html += '<div class="dp-day empty"></div>';
+  // วันที่
+  for (let d=1; d<=lastDate; d++) {
+    const iso = `${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const classes = ['dp-day'];
+    if (iso === todayStr) classes.push('today');
+    // ใช้ class เดียวกับปุ่มบน (range-start, range-end, in-range)
+    if (state.draftStart && state.draftEnd) {
+      if (iso === state.draftStart) classes.push('range-start');
+      if (iso === state.draftEnd) classes.push('range-end');
+      if (iso > state.draftStart && iso < state.draftEnd) classes.push('in-range');
+    } else if (state.draftStart && iso === state.draftStart) {
+      classes.push('range-start', 'range-end');
+    }
+    html += `<div class="${classes.join(' ')}" onclick="pickAbDate('${key}','${iso}')">${d}</div>`;
+  }
+  return html;
+}
+
+function pickAbDate(key, iso) {
+  const state = ab[key];
+  if (!state.draftStart || (state.draftStart && state.draftEnd)) {
+    state.draftStart = iso;
+    state.draftEnd = null;
+  } else {
+    if (iso < state.draftStart) {
+      state.draftEnd = state.draftStart;
+      state.draftStart = iso;
+    } else {
+      state.draftEnd = iso;
+    }
+  }
+  renderAbCalendar(key);
+}
+
+function cancelAbPicker(key) {
+  const state = ab[key];
+  state.draftStart = state.start;
+  state.draftEnd = state.end;
+  document.getElementById('dropdown' + key)?.classList.remove('show');
+}
+
+function applyAbPicker(key) {
+  const state = ab[key];
+  if (!state.draftStart || !state.draftEnd) {
+    showToast && showToast('⚠️ เลือกวันเริ่ม + วันสิ้นสุดก่อน', 'error');
+    return;
+  }
+  state.start = state.draftStart;
+  state.end = state.draftEnd;
+  const txt = document.getElementById('text' + key);
+  if (txt) {
+    if (state.start === state.end) {
+      txt.textContent = fmtThaiDate(state.start);
+    } else {
+      txt.textContent = `${fmtThaiDate(state.start)} – ${fmtThaiDate(state.end)}`;
+    }
+  }
+  document.getElementById('dropdown' + key)?.classList.remove('show');
+  render();
+}
+
+// Backward compat: ตัวแปร compareMode สำหรับ getPreviousPeriodData
+let compareMode = 'ab';  // ใช้ ab mode ตลอด
+
+let dpState = {
+  startDate: null,   // ISO 'YYYY-MM-DD'
+  endDate: null,
+  // ช่วงที่ "ใช้งานจริง" (commit แล้ว) — ใช้สำหรับ render
+  appliedStart: null,
+  appliedEnd: null,
+  // เดือนซ้ายที่กำลังแสดงในปฏิทิน (1-12)
+  viewYear: 2026,
+  viewMonth: 1,
+  hoverDate: null,   // สำหรับ preview range เวลา hover
+};
+
+// helpers
+function isoToParts(iso) {
+  const [y,m,d] = iso.split('-').map(Number);
+  return { y, m, d };
+}
+function partsToIso(y,m,d) {
+  return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+function todayIso() { return new Date().toISOString().slice(0,10); }
+function daysBetween(iso1, iso2) {
+  return Math.round((new Date(iso2) - new Date(iso1)) / 86400000);
+}
+
+function addDaysIso(iso, days) {
+  const dt = new Date(iso + 'T00:00:00');
+  dt.setDate(dt.getDate() + days);
+  return dt.toISOString().slice(0,10);
+}
+function addMonths(y, m, delta) {
+  let nm = m + delta;
+  let ny = y;
+  while (nm < 1) { nm += 12; ny--; }
+  while (nm > 12) { nm -= 12; ny++; }
+  return { y: ny, m: nm };
+}
+
+const TH_MONTH_FULL = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const TH_DOW = ['อา','จ','อ','พ','พฤ','ศ','ส'];
+
+// =================== DATE PICKER UI ===================
+function toggleDatePicker() {
+  const dd = document.getElementById('datePickerDropdown');
+  const trigger = document.getElementById('datePickerTrigger');
+  if (dd.classList.contains('show')) {
+    dd.classList.remove('show');
+    trigger.classList.remove('active');
+  } else {
+    // เริ่ม edit จากค่าปัจจุบัน
+    dpState.startDate = dpState.appliedStart;
+    dpState.endDate = dpState.appliedEnd;
+    // ตั้งเดือนที่แสดงให้ครอบช่วงปัจจุบัน
+    if (dpState.appliedEnd) {
+      const p = isoToParts(dpState.appliedEnd);
+      const prev = addMonths(p.y, p.m, -1);
+      dpState.viewYear = prev.y;
+      dpState.viewMonth = prev.m;
+    } else if (allData.length > 0) {
+      const latest = allData[allData.length-1].date;
+      const p = isoToParts(latest);
+      const prev = addMonths(p.y, p.m, -1);
+      dpState.viewYear = prev.y;
+      dpState.viewMonth = prev.m;
+    }
+    dd.classList.add('show');
+    trigger.classList.add('active');
+    renderDatePicker();
+  }
+}
+
+function closeDatePicker() {
+  document.getElementById('datePickerDropdown').classList.remove('show');
+  document.getElementById('datePickerTrigger').classList.remove('active');
+}
+
+function cancelDatePicker() {
+  // restore
+  dpState.startDate = dpState.appliedStart;
+  dpState.endDate = dpState.appliedEnd;
+  closeDatePicker();
+}
+
+function applyDatePicker() {
+  if (!dpState.startDate || !dpState.endDate) {
+    showToast('⚠️ กรุณาเลือกช่วงวันที่', 'error');
+    return;
+  }
+  // sort ให้ถูก
+  if (dpState.startDate > dpState.endDate) {
+    [dpState.startDate, dpState.endDate] = [dpState.endDate, dpState.startDate];
+  }
+  dpState.appliedStart = dpState.startDate;
+  dpState.appliedEnd = dpState.endDate;
+  updateTriggerText();
+  closeDatePicker();
+  render();
+}
+
+function updateTriggerText() {
+  const el = document.getElementById('dpText');
+  if (!dpState.appliedStart || !dpState.appliedEnd) {
+    el.textContent = 'เลือกช่วงวันที่';
+    return;
+  }
+  if (dpState.appliedStart === dpState.appliedEnd) {
+    el.textContent = fmtThaiDate(dpState.appliedStart);
+  } else {
+    el.textContent = `${fmtThaiDate(dpState.appliedStart)} – ${fmtThaiDate(dpState.appliedEnd)}`;
+  }
+}
+
+function navMonth(delta) {
+  const n = addMonths(dpState.viewYear, dpState.viewMonth, delta);
+  dpState.viewYear = n.y;
+  dpState.viewMonth = n.m;
+  renderDatePicker();
+}
+
+function renderDatePicker() {
+  // labels
+  const m1 = dpState.viewMonth;
+  const y1 = dpState.viewYear;
+  const next = addMonths(y1, m1, 1);
+  document.getElementById('dpMonthLabel1').textContent = `${TH_MONTH_FULL[m1-1]} ${y1}`;
+  document.getElementById('dpMonthLabel2').textContent = `${TH_MONTH_FULL[next.m-1]} ${next.y}`;
+  document.getElementById('dpCalendar1').innerHTML = buildCalendarHtml(y1, m1);
+  document.getElementById('dpCalendar2').innerHTML = buildCalendarHtml(next.y, next.m);
+
+  // bind clicks
+  document.querySelectorAll('.dp-day:not(.empty):not(.disabled)').forEach(el => {
+    el.onclick = () => onDayClick(el.dataset.date);
+    el.onmouseenter = () => onDayHover(el.dataset.date);
+  });
+  document.querySelectorAll('.dp-calendar').forEach(c => {
+    c.onmouseleave = () => { dpState.hoverDate = null; updateDayClasses(); };
+  });
+
+  updateSelectedLabel();
+  updatePresetActive();
+}
+
+function buildCalendarHtml(y, m) {
+  const first = new Date(y, m-1, 1).getDay(); // 0=Sun
+  const dim = daysInMonth(y, m);
+  const today = todayIso();
+  const availableDates = new Set(allData.map(d => d.date));
+  const hasData = availableDates.size > 0;
+
+  // คำนวณช่วงข้อมูล (เพื่อ disable วันที่ไม่มี — แต่ไม่ disable ก็ได้)
+  let html = '';
+  TH_DOW.forEach(d => html += `<div class="dp-dow">${d}</div>`);
+  for (let i = 0; i < first; i++) html += '<div class="dp-day empty"></div>';
+  for (let d = 1; d <= dim; d++) {
+    const iso = partsToIso(y, m, d);
+    const classes = ['dp-day'];
+    if (iso === today) classes.push('today');
+    if (!hasData) {
+      // ไม่มีข้อมูลเลย — แสดงเป็น dim
+      classes.push('disabled');
+    } else if (!availableDates.has(iso)) {
+      // ไม่มีข้อมูลของวันนี้ แต่ยังคลิกเลือกได้
+      classes.push('no-data');
+    }
+    html += `<div class="${classes.join(' ')}" data-date="${iso}">${d}</div>`;
+  }
+  return html;
+}
+
+function onDayClick(iso) {
+  if (!dpState.startDate || (dpState.startDate && dpState.endDate)) {
+    // เริ่มใหม่
+    dpState.startDate = iso;
+    dpState.endDate = null;
+  } else {
+    // มี start แล้ว — set end
+    if (iso < dpState.startDate) {
+      dpState.endDate = dpState.startDate;
+      dpState.startDate = iso;
+    } else {
+      dpState.endDate = iso;
+    }
+  }
+  updateDayClasses();
+  updateSelectedLabel();
+  updatePresetActive();
+}
+
+function onDayHover(iso) {
+  dpState.hoverDate = iso;
+  updateDayClasses();
+}
+
+function updateDayClasses() {
+  const s = dpState.startDate;
+  const e = dpState.endDate;
+  const h = dpState.hoverDate;
+  // ถ้ามี start แต่ยังไม่มี end — preview range ด้วย hover
+  const previewEnd = (s && !e && h) ? h : e;
+  const rangeStart = s && previewEnd ? (s < previewEnd ? s : previewEnd) : s;
+  const rangeEnd = s && previewEnd ? (s < previewEnd ? previewEnd : s) : null;
+
+  document.querySelectorAll('.dp-day').forEach(el => {
+    if (el.classList.contains('empty')) return;
+    const d = el.dataset.date;
+    el.classList.remove('in-range','range-start','range-end','hover-preview');
+    if (!d) return;
+    if (rangeStart && rangeEnd) {
+      if (d === rangeStart) el.classList.add('range-start');
+      if (d === rangeEnd) el.classList.add('range-end');
+      if (d > rangeStart && d < rangeEnd) {
+        if (s && !e && h) el.classList.add('hover-preview');
+        else el.classList.add('in-range');
+      }
+    } else if (rangeStart && d === rangeStart) {
+      el.classList.add('range-start','range-end');
+    }
+  });
+}
+
+function updateSelectedLabel() {
+  const el = document.getElementById('dpSelected');
+  if (!dpState.startDate) {
+    el.innerHTML = '<span style="color:var(--text-mute);">คลิกเลือกวันแรก แล้วคลิกเลือกวันสุดท้าย</span>';
+  } else if (!dpState.endDate) {
+    el.innerHTML = `เลือกแล้ว: <strong>${fmtThaiDate(dpState.startDate)}</strong> — คลิกเลือกวันสุดท้าย`;
+  } else {
+    const s = dpState.startDate < dpState.endDate ? dpState.startDate : dpState.endDate;
+    const e = dpState.startDate < dpState.endDate ? dpState.endDate : dpState.startDate;
+    const days = Math.round((new Date(e) - new Date(s))/86400000) + 1;
+    el.innerHTML = `<strong>${fmtThaiDate(s)}</strong> – <strong>${fmtThaiDate(e)}</strong> <span style="color:var(--text-mute);">(${days} วัน)</span>`;
+  }
+}
+
+function updatePresetActive() {
+  // เช็คว่าตอนนี้ตรงกับ preset ไหนไหม
+  document.querySelectorAll('.dp-preset').forEach(el => el.classList.remove('active'));
+  if (!dpState.startDate || !dpState.endDate) return;
+  const s = dpState.startDate < dpState.endDate ? dpState.startDate : dpState.endDate;
+  const e = dpState.startDate < dpState.endDate ? dpState.endDate : dpState.startDate;
+  const today = todayIso();
+  const presets = {
+    today: () => s === today && e === today,
+    yesterday: () => { const y = addDaysIso(today,-1); return s===y && e===y; },
+    last7: () => s === addDaysIso(today,-6) && e === today,
+    last14: () => s === addDaysIso(today,-13) && e === today,
+    last30: () => s === addDaysIso(today,-29) && e === today,
+  };
+  for (const [k, fn] of Object.entries(presets)) {
+    if (fn()) {
+      const el = document.querySelector(`[data-preset="${k}"]`);
+      if (el) el.classList.add('active');
+      return;
+    }
+  }
+}
+
+// Preset clicks
+document.addEventListener('click', (e) => {
+  if (e.target.classList && e.target.classList.contains('dp-preset')) {
+    applyPreset(e.target.dataset.preset);
+  }
+});
+
+function applyPreset(name) {
+  const today = todayIso();
+  let s, e;
+  if (name === 'today') { s = e = today; }
+  else if (name === 'yesterday') { s = e = addDaysIso(today, -1); }
+  else if (name === 'last7') { s = addDaysIso(today, -6); e = today; }
+  else if (name === 'last14') { s = addDaysIso(today, -13); e = today; }
+  else if (name === 'last30') { s = addDaysIso(today, -29); e = today; }
+  else if (name === 'thisMonth') {
+    const d = new Date();
+    s = partsToIso(d.getFullYear(), d.getMonth()+1, 1);
+    e = today;
+  }
+  else if (name === 'lastMonth') {
+    const d = new Date();
+    const pm = addMonths(d.getFullYear(), d.getMonth()+1, -1);
+    s = partsToIso(pm.y, pm.m, 1);
+    e = partsToIso(pm.y, pm.m, daysInMonth(pm.y, pm.m));
+  }
+  else if (name === 'thisYear') {
+    const d = new Date();
+    s = partsToIso(d.getFullYear(), 1, 1);
+    e = today;
+  }
+  else if (name === 'all') {
+    if (allData.length === 0) return;
+    const sorted = allData.map(d => d.date).sort();
+    s = sorted[0];
+    e = sorted[sorted.length-1];
+  }
+  dpState.startDate = s;
+  dpState.endDate = e;
+  // เลื่อนปฏิทินไปแสดงช่วงที่เลือก
+  const p = isoToParts(e);
+  const prev = addMonths(p.y, p.m, -1);
+  dpState.viewYear = prev.y;
+  dpState.viewMonth = prev.m;
+  renderDatePicker();
+}
+
+// ปิด dropdown เมื่อคลิกข้างนอก
+document.addEventListener('click', (e) => {
+  const dd = document.getElementById('datePickerDropdown');
+  const trigger = document.getElementById('datePickerTrigger');
+  if (!dd || !trigger) return;
+  if (dd.classList.contains('show') &&
+      !dd.contains(e.target) &&
+      !trigger.contains(e.target)) {
+    cancelDatePicker();
+  }
+});
+
+function initDatePickerFromData() {
+  if (allData.length === 0) {
+    dpState.appliedStart = null;
+    dpState.appliedEnd = null;
+    return;
+  }
+  const sorted = allData.map(d => d.date).sort();
+  const lastDate = sorted[sorted.length-1];
+  // default: last 7 days (หรือเท่าที่มี)
+  if (sorted.length >= 7) {
+    dpState.appliedStart = addDaysIso(lastDate, -6);
+    dpState.appliedEnd = lastDate;
+  } else {
+    dpState.appliedStart = sorted[0];
+    dpState.appliedEnd = lastDate;
+  }
+  dpState.startDate = dpState.appliedStart;
+  dpState.endDate = dpState.appliedEnd;
+  updateTriggerText();
+}
+
+// =================== GET FILTERED DAYS ===================
+function getFilteredDays() {
+  if (!dpState.appliedStart || !dpState.appliedEnd) return [...allData];
+  return allData.filter(x => x.date >= dpState.appliedStart && x.date <= dpState.appliedEnd);
+}
+
+// =================== AGGREGATE ===================
+function aggregateBySKU(days) {
+  // รวมสินค้าชื่อเดียวกันข้ามวัน
+  const map = {};
+  days.forEach(day => {
+    day.items.forEach(item => {
+      if (!map[item.name]) {
+        map[item.name] = { name: item.name, gmv: 0, com: 0, video: 0 };
+      }
+      map[item.name].gmv += item.gmv;
+      map[item.name].com += item.com;
+      map[item.name].video += item.video;
+    });
+  });
+  return Object.values(map).sort((a,b) => b.gmv - a.gmv);
+}
+
+// =================== RENDER ===================
+function render() {
+  const days = getFilteredDays();
+  if (days.length === 0) {
+    document.getElementById('dataSummary').innerHTML = '⚠️ ไม่มีข้อมูลในช่วงที่เลือก';
+    document.getElementById('kpiGrid').innerHTML = '';
+    document.getElementById('insight').innerHTML = '<div class="insight-title">ไม่มีข้อมูล</div><div>เลือกวันที่อื่นหรืออัปโหลดไฟล์เพิ่ม</div>';
+    const t10 = document.getElementById('top10Container'); if (t10) t10.innerHTML = '';
+    document.querySelector('#mainTable tbody').innerHTML = '';
+    if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+    return;
+  }
+
+  const data = aggregateBySKU(days);
+  const totalGmv = data.reduce((s,d) => s+d.gmv, 0);
+  const totalCom = data.reduce((s,d) => s+d.com, 0);
+  const totalVideo = data.reduce((s,d) => s+d.video, 0);
+
+  // Summary line
+  let modeLabel = '';
+  const s = dpState.appliedStart, e = dpState.appliedEnd;
+  if (!s || !e) modeLabel = 'ทั้งหมด';
+  else if (s === e) modeLabel = fmtThaiDate(s);
+  else modeLabel = `${fmtThaiDate(s)} – ${fmtThaiDate(e)}`;
+
+  document.getElementById('dataSummary').innerHTML = `
+    <div>📅 ช่วง: <span>${modeLabel}</span></div>
+    <div>📁 ไฟล์: <span>${days.length} ไฟล์</span></div>
+    <div>📦 SKU ไม่ซ้ำ: <span>${data.length}</span></div>
+    <div>📊 รายการรวม: <span>${days.reduce((s,d) => s+d.items.length, 0)}</span></div>
+  `;
+
+  renderKPI(days, data, totalGmv, totalCom, totalVideo);
+  renderInsight(data, modeLabel);
+  renderChart(days);
+  renderTop10(data);
+  renderTable(data);
+}
+
+// =================== KPI ===================
+function renderKPI(days, data, totalGmv, totalCom, totalVideo) {
+  const dayCount = days.length;
+  const avgGmv = totalGmv / dayCount;
+  const comPct = totalGmv > 0 ? ((totalCom/totalGmv)*100).toFixed(1) : '0';
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">GMV รวม</div>
+      <div class="kpi-value">${fmtMoney(totalGmv)}</div>
+      <div class="kpi-sub">${dayCount > 1 ? `เฉลี่ย ${fmtMoney(avgGmv)} / วัน` : '1 วัน'}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">ค่าคอม (Creator)</div>
+      <div class="kpi-value yellow">${fmtMoney(totalCom)}</div>
+      <div class="kpi-sub">${comPct}% ของ GMV</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">${plat().metricLabel}</div>
+      <div class="kpi-value orange">${fmt(totalVideo)}</div>
+      <div class="kpi-sub">${dayCount > 1 ? `เฉลี่ย ${Math.round(totalVideo/dayCount)} ${plat().metricLabelShort}/วัน` : plat().metricLabelShort}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">จำนวน SKU</div>
+      <div class="kpi-value neutral">${data.length}</div>
+      <div class="kpi-sub">SKU ไม่ซ้ำ</div>
+    </div>
+  `;
+}
+
+// =================== INSIGHT ===================
+function renderInsight(data, modeLabel) {
+  if (data.length === 0) return;
+
+  // Platform-specific labels
+  const p = plat();
+  const mLabel = p.metricLabel;       // "วิดีโอ" / "คำสั่งซื้อ"
+  const mShort = p.metricLabelShort;  // "คลิป" / "ออเดอร์"
+  const mIcon = p.metricIcon;
+  const moneyLabel = p.moneyLabel;    // "GMV" / "ยอดขาย"
+
+  // คำอธิบายเฉพาะ TikTok (เกี่ยวกับครีเอเตอร์)
+  // สำหรับ Shopee/Lazada — เปลี่ยนเป็นบริบทออเดอร์
+  const isTk = currentPlatform === 'tiktok';
+  const creatorVerb = isTk ? 'ทำคลิป' : 'กระตุ้นออเดอร์';
+  const fixHint = isTk ? 'คอนเทนต์/ราคา/รีวิว/รูปสินค้า' : 'ราคา/โปรโมชั่น/รีวิว/รูปสินค้า';
+
+
+  // === คำนวณ Metrics ===
+  const sorted = [...data].sort((a,b) => b.gmv - a.gmv);
+  const totalGmv = data.reduce((s,d) => s+d.gmv, 0);
+  const totalVideo = data.reduce((s,d) => s+d.video, 0);
+  const totalCom = data.reduce((s,d) => s+d.com, 0);
+  const skusWithSales = data.filter(d => d.gmv > 0).length;
+  const skusZero = data.length - skusWithSales;
+  const avgGmvPerVideo = totalVideo > 0 ? totalGmv/totalVideo : 0;
+
+  // Concentration
+  const top3 = sorted.slice(0,3).reduce((s,d) => s+d.gmv, 0);
+  const top3Pct = totalGmv > 0 ? (top3/totalGmv*100) : 0;
+  const concentrationWarn = top3Pct > 50;
+  const zeroSkuWarn = skusZero > data.length / 3;
+
+  // โอกาส — GMV/คลิป สูง แต่คลิปยังน้อย
+  const opportunities = data
+    .filter(d => d.video >= 10 && d.video <= 50 && d.gmv > 1000)
+    .map(d => ({...d, gmvPerVideo: d.gmv/d.video}))
+    .sort((a,b) => b.gmvPerVideo - a.gmvPerVideo)
+    .slice(0, 3);
+
+  // ปัญหา — คลิปเยอะแต่ยอดไม่มา
+  const lowEfficiency = data
+    .filter(d => d.video >= 50)
+    .map(d => ({...d, gmvPerVideo: d.gmv/d.video}))
+    .sort((a,b) => a.gmvPerVideo - b.gmvPerVideo)
+    .slice(0, 3)
+    .filter(d => d.gmvPerVideo < 200);
+
+  // Projection x2
+  const top1 = sorted[0];
+  const top1ClipsNeeded = top1 ? Math.ceil(top1.video * 2) : 0;
+  const top1Potential = top1 ? top1.gmv * 2 : 0;
+
+  // === Helper: render รูปสินค้า (มีรูป → แสดง, ไม่มี → กรอบเปล่า +) ===
+  function insightThumb(productName) {
+    const safe = (productName||'').replace(/'/g, "\\'").replace(/"/g,'&quot;');
+    const url = imageMap[productName];
+    if (url) {
+      return `<div class="insight-thumb" style="background-image:url('${url}')" onclick="openLightbox('${safe}')" title="คลิกดูรูปใหญ่"></div>`;
+    }
+    return `<div class="insight-thumb insight-thumb-empty" onclick="pickImageForProduct('${safe}')" title="คลิก + เพื่อเพิ่มรูป"><span>+</span></div>`;
+  }
+
+  function shortName(s) {
+    return s.length > 50 ? s.slice(0,50) + '…' : s;
+  }
+
+  // === Render ===
+  let html = `
+    <div class="insight-title">📊 Key Insight & คำแนะนำ — ${modeLabel}</div>
+    <div class="insight-explain">ตัวเลขเหล่านี้ช่วยให้คุณตัดสินใจว่า <strong>SKU ไหนควรปั้นต่อ</strong> และ <strong>SKU ไหนต้องแก้</strong></div>
+    <div class="insight-grid">
+
+      <!-- ============ ภาพรวม ============ -->
+      <div class="insight-section">
+        <div class="insight-section-title">🎯 ภาพรวมร้าน</div>
+
+        <div class="insight-item">
+          <div class="insight-num-box">
+            <div class="insight-num">฿${fmt(avgGmvPerVideo.toFixed(0))}</div>
+            <div class="insight-num-unit">/${mShort}</div>
+          </div>
+          <div class="insight-desc">
+            <strong>ยอดขายเฉลี่ยต่อ${mShort} 1 รายการของทั้งร้าน</strong>
+            <em>= ${moneyLabel}รวม ÷ จำนวน${mShort}ทั้งหมด<br>
+            ใช้เป็น <u>เกณฑ์เปรียบเทียบ</u> — ตัวไหนได้สูงกว่านี้ = "ปั้นต่อคุ้ม", ต่ำกว่านี้ = "ต้องดูสาเหตุ"</em>
+          </div>
+        </div>
+
+        <div class="insight-item">
+          <div class="insight-num-box">
+            <div class="insight-num ${concentrationWarn ? 'insight-warn' : ''}">${top3Pct.toFixed(1)}%</div>
+            <div class="insight-num-unit">Top 3</div>
+          </div>
+          <div class="insight-desc">
+            <strong>ยอดของ Top 3 SKU คิดเป็นกี่ % ของยอดรวมทั้งร้าน</strong>
+            <em>${concentrationWarn
+              ? '⚠️ <u>เกิน 50% = พึ่งสินค้าน้อยตัวเกินไป</u> — ถ้าตัวใดตัวหนึ่งล่ม ยอดร้านจะกระทบหนัก ควรปั้นตัวอื่นเสริม'
+              : '✅ <u>ต่ำกว่า 50% = กระจายความเสี่ยงดี</u> — ยอดร้านมาจากหลาย SKU'}</em>
+          </div>
+        </div>
+
+        <div class="insight-item">
+          <div class="insight-num-box">
+            <div class="insight-num ${zeroSkuWarn ? 'insight-warn' : ''}">${skusZero}/${data.length}</div>
+            <div class="insight-num-unit">SKU</div>
+          </div>
+          <div class="insight-desc">
+            <strong>SKU ที่ยอดขาย ฿0 (ขายไม่ได้เลย) จากทั้งหมด</strong>
+            <em>${zeroSkuWarn
+              ? '⚠️ <u>เกิน 1/3 = ต้องจัดการ</u> — แนะนำ: รีบรีฟครีเอเตอร์ใหม่, ลองโปรโมชั่น, หรือพิจารณาตัดออก'
+              : '✅ <u>อยู่ในเกณฑ์ปกติ</u> — SKU ที่ไม่ขายอาจเป็นของใหม่/รอครีเอเตอร์ปั้น'}</em>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ โอกาสเติบโต ============ -->
+      <div class="insight-section">
+        <div class="insight-section-title">🚀 โอกาสเติบโต <span class="insight-tag-info">เพิ่ม${mShort}แล้วยอดมาแน่</span></div>
+        <div class="insight-explain-small">
+          📌 <strong>SKU ในกลุ่มนี้ขายได้ดีต่อ${mShort}</strong> (สูงกว่าค่าเฉลี่ยร้าน) แต่ <u>ยังมี${mShort}น้อย (10-50 ${mShort})</u> →
+          ถ้า${creatorVerb}เพิ่ม จะได้ยอดเพิ่มแน่นอน
+        </div>`;
+
+  if (opportunities.length > 0) {
+    opportunities.forEach(d => {
+      const projected = Math.round(d.gmvPerVideo * d.video * 2);
+      html += `
+        <div class="insight-item insight-item-with-img">
+          ${insightThumb(d.name)}
+          <div class="insight-content">
+            <div class="insight-num-row">
+              <span class="insight-num">฿${fmt(d.gmvPerVideo.toFixed(0))}</span>
+              <span class="insight-num-unit">/${mShort}</span>
+              <span class="insight-product-name" title="${d.name.replace(/"/g,'&quot;')}">${shortName(d.name)}</span>
+            </div>
+            <div class="insight-action">
+              <span class="action-now">ตอนนี้: ${fmt(d.video)} ${mShort} → ยอด ฿${fmt(d.gmv)}</span>
+              <span class="action-arrow">→</span>
+              <span class="action-future">ถ้าเพิ่มเป็น ${fmt(d.video*2)} ${mShort} → คาดว่ายอด <strong>฿${fmt(projected)}</strong></span>
+            </div>
+          </div>
+        </div>`;
+    });
+  } else {
+    html += `<div class="insight-item"><div class="insight-desc">ไม่พบ SKU ในกลุ่มนี้ — ลองเพิ่ม${mShort}ให้ SKU ที่${mShort}ยังน้อย (1-10 ${mShort})</div></div>`;
+  }
+
+  html += `
+      </div>
+
+      <!-- ============ ปัญหาที่ต้องแก้ ============ -->
+      <div class="insight-section">
+        <div class="insight-section-title">⚠️ ปัญหาที่ต้องแก้ <span class="insight-tag-warn">${mShort}เยอะแต่ยอดไม่มา</span></div>
+        <div class="insight-explain-small">
+          📌 <strong>SKU ในกลุ่มนี้มี${mShort}เยอะแล้ว (>50 ${mShort})</strong> แต่ <u>ยอดขายต่อ${mShort}ต่ำมาก (< ฿200)</u> →
+          ปัญหาไม่ใช่ "${mShort}ไม่พอ" แต่อยู่ที่ <strong>${fixHint}</strong>
+        </div>`;
+
+  if (lowEfficiency.length > 0) {
+    lowEfficiency.forEach(d => {
+      html += `
+        <div class="insight-item insight-item-with-img">
+          ${insightThumb(d.name)}
+          <div class="insight-content">
+            <div class="insight-num-row">
+              <span class="insight-num insight-warn">฿${fmt(d.gmvPerVideo.toFixed(0))}</span>
+              <span class="insight-num-unit">/${mShort}</span>
+              <span class="insight-product-name" title="${d.name.replace(/"/g,'&quot;')}">${shortName(d.name)}</span>
+            </div>
+            <div class="insight-action">
+              <span class="action-now">มี ${fmt(d.video)} ${mShort}แล้ว → ยอดแค่ ฿${fmt(d.gmv)}</span>
+              <span class="action-arrow">→</span>
+              <span class="action-fix">แนะนำ: <strong>ไม่ต้องเพิ่ม${mShort}</strong> ให้แก้ <u>${fixHint}</u> ก่อน</span>
+            </div>
+          </div>
+        </div>`;
+    });
+  } else {
+    html += `<div class="insight-item"><div class="insight-desc">✅ ไม่มี SKU ที่ใช้${mShort}เยอะแต่ยอดต่ำ</div></div>`;
+  }
+
+  html += `
+      </div>
+
+      <!-- ============ ถ้าอยากให้ยอดโต 2 เท่า ============ -->
+      <div class="insight-section">
+        <div class="insight-section-title">💡 ถ้าอยากให้ยอดโต 2 เท่า</div>
+        <div class="insight-explain-small">
+          📌 <strong>ประมาณการคร่าวๆ ว่าต้องเพิ่ม${mShort}เท่าไร เพื่อให้ยอดขายเป็น 2 เท่าของวันนี้</strong>
+          <em>(ใช้สมมติฐาน: ${moneyLabel}/${mShort} คงที่เท่าเดิม — จริงๆ อาจมากกว่าหรือน้อยกว่า)</em>
+        </div>
+
+        <div class="insight-item insight-item-with-img">
+          ${top1 ? insightThumb(top1.name) : ''}
+          <div class="insight-content">
+            <div class="insight-num-row">
+              <span class="insight-num">${fmt(top1ClipsNeeded)}</span>
+              <span class="insight-num-unit">${mShort}</span>
+              <span class="insight-product-name">เฉพาะ SKU อันดับ 1</span>
+            </div>
+            <div class="insight-action">
+              <span class="action-now">ตอนนี้: ${fmt(top1?.video || 0)} ${mShort} → ฿${fmt(top1?.gmv || 0)}</span>
+              <span class="action-arrow">→</span>
+              <span class="action-future">เพิ่มอีก ${fmt(top1ClipsNeeded - (top1?.video || 0))} ${mShort} → ฿<strong>${fmt(top1Potential)}</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="insight-item">
+          <div class="insight-content">
+            <div class="insight-num-row">
+              <span class="insight-num">${fmt(Math.ceil(totalVideo * 2))}</span>
+              <span class="insight-num-unit">${mShort}</span>
+              <span class="insight-product-name">ทั้งร้าน (ทุก SKU รวมกัน)</span>
+            </div>
+            <div class="insight-action">
+              <span class="action-now">ตอนนี้: ${fmt(totalVideo)} ${mShort} → ฿${fmt(totalGmv)}</span>
+              <span class="action-arrow">→</span>
+              <span class="action-future">เพิ่มอีก ${fmt(Math.ceil(totalVideo * 2) - totalVideo)} ${mShort} → ฿<strong>${fmt(totalGmv*2)}</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>`;
+
+  document.getElementById('insight').innerHTML = html;
+}
+
+// =================== CHART ===================
+let chartInstance = null;
+function renderChart(days) {
+  // ถ้าวันเดียว → แสดง bar ของ SKU Top 10
+  // ถ้าหลายวัน → แสดง bar GMV รายวัน
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  if (chartInstance) chartInstance.destroy();
+
+  let labels, values, tooltipPrefix, subtitle;
+
+  if (days.length === 1) {
+    // กรณีวันเดียว → แสดง Top 10 SKU ด้วยจำนวนคลิป
+    const top10 = aggregateBySKU(days).slice(0, 10);
+    labels = top10.map(d => d.name.length > 25 ? d.name.slice(0,25)+'…' : d.name);
+    values = top10.map(d => d.video);
+    tooltipPrefix = plat().metricLabel;
+    document.getElementById('chartBadge').textContent = 'Top 10 SKU (จำนวนคลิป)';
+  } else {
+    // กรณีหลายวัน → แสดงจำนวนคลิปรวมต่อวัน
+    labels = days.map(d => {
+      const [y,m,dd] = d.date.split('-');
+      return `${parseInt(dd)}/${parseInt(m)}`;
+    });
+    values = days.map(d => d.items.reduce((s,i) => s+(i.video||0), 0));
+    tooltipPrefix = plat().metricLabel + 'ทั้งหมด';
+    document.getElementById('chartBadge').textContent = `${days.length} วัน`;
+  }
+
+  // Plugin: แสดงตัวเลขบนหัวแท่งกราฟ
+  const barLabelPlugin = {
+    id: 'barLabel',
+    afterDatasetsDraw(chart) {
+      const { ctx, data } = chart;
+      ctx.save();
+      // ปรับ font ตามจำนวน bar (เยอะ → เล็ก)
+      const barCount = chart.data.labels.length;
+      let fontSize = 11;
+      if (barCount > 25) fontSize = 9;
+      else if (barCount > 15) fontSize = 10;
+      ctx.font = `600 ${fontSize}px Inter, sans-serif`;
+      ctx.fillStyle = '#FFC73C';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      data.datasets.forEach((dataset, datasetIndex) => {
+        const meta = chart.getDatasetMeta(datasetIndex);
+        meta.data.forEach((bar, index) => {
+          const value = dataset.data[index];
+          if (value > 0) {
+            // ไม่ใส่ emoji เพื่อไม่ให้ซ้อน + format สั้น
+            let label;
+            if (value >= 1e6) label = (value/1e6).toFixed(1) + 'M';
+            else if (value >= 1e3) label = (value/1e3).toFixed(1) + 'K';
+            else label = fmt(value);
+            ctx.fillText(label, bar.x, bar.y - 5);
+          }
+        });
+      });
+      ctx.restore();
+    }
+  };
+
+  chartInstance = new Chart(ctx, {
+    type: 'bar',
+    plugins: [barLabelPlugin],
+    data: {
+      labels,
+      datasets: [{
+        data: values,
+        backgroundColor: '#FFC73C',
+        borderRadius: 6,
+        borderSkipped: false,
+        maxBarThickness: 40,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#131B2E',
+          titleColor: '#E5E9F2',
+          bodyColor: '#FFC73C',
+          borderColor: '#1F2A40',
+          borderWidth: 1,
+          padding: 12,
+          cornerRadius: 8,
+          displayColors: false,
+          callbacks: { label: ctx => tooltipPrefix + ': ' + plat().metricIcon + ' ' + fmt(ctx.parsed.y) + ' ' + plat().metricLabelShort }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          grace: '12%',
+          ticks: {
+            color: '#5C6478',
+            font: { size: 11 },
+            callback: v => fmt(v) + ' ' + plat().metricLabelShort,
+          },
+          grid: { color: '#1F2A40', drawBorder: false },
+        },
+        x: {
+          ticks: { color: '#5C6478', font: { size: 11 }, maxRotation: 45, minRotation: 0 },
+          grid: { display: false },
+        }
+      }
+    }
+  });
+}
+
+// =================== TOP 10 (Hero + Featured + List) ===================
+function renderTop10(data) {
+  const top10 = data.slice(0, 10);
+  const container = document.getElementById('top10Container');
+  if (!container) return;
+  if (top10.length === 0) { container.innerHTML = '<div style="text-align:center;padding:30px;color:var(--text-mute);">ไม่มีข้อมูล</div>'; return; }
+
+  const champion = top10[0];
+  const rest9 = top10.slice(1, 10); // อันดับ 2-10
+
+  const totalGmv = data.reduce((s,d) => s+d.gmv, 0);
+  const championShare = totalGmv > 0 ? (champion.gmv/totalGmv*100).toFixed(1) : '0';
+
+  // Layout: Champion (ซ้าย) + 9 ใบเท่ากัน (ขวา 3×3)
+  container.innerHTML = `
+    ${renderBentoChampion(champion, championShare)}
+    <div class="bento-rest-grid">
+      ${rest9.map((d,i) => renderBentoItem(d, i+2)).join('')}
+    </div>
+  `;
+}
+
+// ===== Unified card สำหรับอันดับ 2-10 =====
+function renderBentoItem(d, rank) {
+  const comPct = d.gmv > 0 ? ((d.com/d.gmv)*100).toFixed(1) : '0';
+  let rankClass = '';
+  if (rank === 2) rankClass = 'is-silver';
+  else if (rank === 3) rankClass = 'is-bronze';
+  return `
+    <div class="bento-item">
+      <div class="bento-item-head">
+        <span class="bento-item-rank ${rankClass}">อันดับที่ ${rank}</span>
+      </div>
+      ${renderTopImage(d.name, 0)}
+      <div class="bento-item-name" title="${d.name.replace(/"/g,'&quot;')}">${d.name}</div>
+      <div class="bento-item-gmv">${fmtMoney(d.gmv)}</div>
+      <div class="bento-item-meta">
+        <div class="bento-item-meta-cell">
+          <span class="lbl"><span class="emoji-icon">${plat().metricIcon}</span>${plat().metricLabel}</span>
+          <span class="val">${fmt(d.video)}</span>
+        </div>
+        <div class="bento-item-meta-cell">
+          <span class="lbl">ค่าคอม</span>
+          <span class="val">${fmtMoney(d.com)} <span class="pct">(${comPct}%)</span></span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// Helper: render image or placeholder (size=0 = ใช้ CSS อยู่แล้ว ไม่ override)
+function renderTopImage(productName, size) {
+  const safeForJs = productName.replace(/'/g, "\\'").replace(/"/g,'&quot;');
+  const safeForAttr = productName.replace(/"/g,'&quot;');
+  const url = imageMap[productName];
+  const sizeStyle = size > 0 ? `width:${size}px;height:${size}px;` : '';
+  if (url) {
+    return `<div class="top-thumb" style="${sizeStyle}background-image:url('${url}')" onclick="openLightbox('${safeForJs}')" title="คลิกดูรูปใหญ่"></div>`;
+  }
+  return `<div class="top-thumb top-thumb-empty" style="${sizeStyle}" onclick="pickImageForProduct('${safeForJs}')" data-product="${safeForAttr}" title="คลิกเพื่อเลือกรูป"><span class="plus-icon">+</span></div>`;
+}
+
+// ===== CHAMPION (Rank 1) — ฝั่งซ้าย ตัวเดียวใหญ่ =====
+function renderBentoChampion(d, share) {
+  const comPct = d.gmv > 0 ? ((d.com/d.gmv)*100).toFixed(1) : '0';
+  return `
+    <div class="bento-card bento-champion">
+      <div class="bento-rank-badge">
+        <span class="medal-icon">🥇</span>
+        <span class="medal-label">CHAMPION · อันดับ 1</span>
+      </div>
+      <div class="bento-body">
+        ${renderTopImage(d.name, 0)}
+        <div class="bento-name" title="${d.name.replace(/"/g,'&quot;')}">${d.name}</div>
+        <div class="bento-stats">
+          <div class="champion-stat-row is-gmv">
+            <span class="label">GMV</span>
+            <span class="value">${fmtMoney(d.gmv)}<span class="sub">${share}%</span></span>
+          </div>
+          <div class="champion-stat-row">
+            <span class="label"><span class="emoji-icon-lg">${plat().metricIcon}</span>${plat().metricLabel}</span>
+            <span class="value">${fmt(d.video)}<span class="sub">${plat().metricLabelShort}</span></span>
+          </div>
+          <div class="champion-stat-row">
+            <span class="label">ค่าคอม</span>
+            <span class="value">${fmtMoney(d.com)}<span class="sub">${comPct}%</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+
+// Helper: stats สำหรับ Rank 3 + 4 (shared)
+
+
+
+
+// Card สำหรับอันดับ 1 — ใหญ่ที่สุด
+
+// Card สำหรับอันดับ 2 — ใหญ่รอง Champion
+
+// Card สำหรับอันดับ 3 — เล็กกว่า rank 2
+
+// Row สำหรับอันดับ 4-10 — แบบ compact
+
+// =================== COMPARISON HELPER ===================
+// เทียบกับช่วงเดียวกันก่อนหน้า (ยาวเท่ากัน)
+function getPreviousPeriodData() {
+  // ระบบใหม่: ถ้าทั้ง A และ B ถูกตั้งค่าแล้ว → เทียบช่วง B
+  // ไม่งั้น fallback ไปใช้ logic เดิม (auto = ช่วงก่อนหน้าของ dpState)
+  let prevStart, prevEnd;
+
+  if (ab && ab.A.start && ab.A.end && ab.B.start && ab.B.end) {
+    // เทียบ B
+    prevStart = ab.B.start;
+    prevEnd = ab.B.end;
+  } else {
+    // fallback: auto (ช่วงก่อนหน้าของ dpState หลัก)
+    const current = getFilteredDays();
+    if (current.length === 0 || !dpState.appliedStart || !dpState.appliedEnd) return null;
+    const s = dpState.appliedStart;
+    const e = dpState.appliedEnd;
+    const lenDays = Math.round((new Date(e) - new Date(s))/86400000) + 1;
+    prevEnd = addDaysIso(s, -1);
+    prevStart = addDaysIso(prevEnd, -(lenDays-1));
+  }
+
+  const prevDays = allData.filter(d => d.date >= prevStart && d.date <= prevEnd);
+  if (prevDays.length === 0) return null;
+
+  const map = {};
+  prevDays.forEach(day => {
+    day.items.forEach(item => {
+      if (!map[item.name]) map[item.name] = 0;
+      map[item.name] += item.video;
+    });
+  });
+
+  return {
+    map,
+    label: prevStart === prevEnd ? fmtThaiDate(prevStart) : `${fmtThaiDate(prevStart)}–${fmtThaiDate(prevEnd)}`,
+  };
+}
+
+function renderChangeCell(currentVideo, prevVideoMap) {
+  if (!prevVideoMap) {
+    return '<td class="num"><span class="change-cell same">—</span></td>';
+  }
+  return `<td class="num">${formatChange(currentVideo, prevVideoMap)}</td>`;
+}
+
+function formatChange(currentVideo, prevMap, name) {
+  const prev = prevMap[name] || 0;
+  if (prev === 0 && currentVideo === 0) return '<span class="change-cell same">—</span>';
+  if (prev === 0) return `<span class="change-cell new">▲ ใหม่ (+${fmt(currentVideo)})</span>`;
+  if (currentVideo === 0) return `<span class="change-cell gone">▽ หาย (–${fmt(prev)})</span>`;
+  const diff = currentVideo - prev;
+  const pct = ((diff / prev) * 100).toFixed(1);
+  if (diff === 0) return '<span class="change-cell same">— เท่าเดิม</span>';
+  if (diff > 0) return `<span class="change-cell up"><span class="change-arrow">▲</span>+${fmt(diff)} <span class="change-label">(+${pct}%)</span></span>`;
+  return `<span class="change-cell down"><span class="change-arrow">▼</span>${fmt(diff)} <span class="change-label">(${pct}%)</span></span>`;
+}
+
+// =================== MAIN TABLE ===================
+function renderTable(data) {
+  // ถ้า A ถูกตั้งค่า → override data ด้วยข้อมูลของช่วง A
+  if (ab && ab.A.start && ab.A.end) {
+    const aDays = allData.filter(d => d.date >= ab.A.start && d.date <= ab.A.end);
+    if (aDays.length > 0) {
+      data = aggregateBySKU(aDays);
+    }
+  }
+
+  const maxGmv = Math.max(...data.map(d => d.gmv), 1);
+  const totalGmv = data.reduce((s, d) => s + d.gmv, 0) || 1;
+  const prevPeriod = getPreviousPeriodData();
+  const prevMap = prevPeriod ? prevPeriod.map : null;
+  const prevLabel = prevPeriod ? prevPeriod.label : '';
+
+  // อัปเดต tooltip ของ header "เทียบช่วงก่อน"
+  const compareHeader = document.querySelector('#mainTable thead th[title]');
+  if (compareHeader && prevPeriod) {
+    compareHeader.setAttribute('title', `เทียบจำนวน${plat().metricLabel}กับ ${prevLabel}`);
+  }
+
+  document.querySelector('#mainTable tbody').innerHTML = data.map((d,i) => {
+    const pctOfMax = (d.gmv/maxGmv*100).toFixed(1);     // สำหรับความยาว bar
+    const pctOfTotal = (d.gmv/totalGmv*100).toFixed(1); // % ของยอดขายรวม (แสดงเป็นตัวเลข)
+    const comPct = d.gmv > 0 ? ((d.com/d.gmv)*100).toFixed(1) : '0';
+    const changeCell = prevMap
+      ? formatChange(d.video, prevMap, d.name)
+      : '<span class="change-cell same" title="ไม่มีข้อมูลช่วงก่อนหน้า">—</span>';
+
+    return `
+      <tr>
+        <td><span class="rank rank-${i+1 <= 3 ? i+1 : ''}">${i+1}</span></td>
+        <td><div class="product-cell">${renderProductSlot(d.name)}<div class="pname" title="${d.name}">${d.name}</div></div></td>
+        <td class="num gmv-val">${fmtMoney(d.gmv)}</td>
+        <td class="num video-val"><span class="emoji-icon">${plat().metricIcon}</span> ${fmt(d.video)}</td>
+        <td class="num">${changeCell}</td>
+        <td class="num com-val">${fmtMoney(d.com)}<span class="com-pct" title="อัตราค่าคอมต่อ GMV (ค่าคอม ÷ GMV × 100)">${comPct}%</span></td>
+        <td class="num"><div class="gmv-share-cell"><div class="gmv-share-pct">${pctOfTotal}%</div><div class="minibar"><div class="minibar-fill" style="width:${pctOfMax}%"></div></div></div></td>
+      </tr>
+    `;
+  }).join('');
+
+  // ปรับ badge ให้บอกว่ามีการเทียบกับช่วงไหน
+  const badge = document.getElementById('tableBadge');
+  if (prevPeriod) {
+    badge.textContent = `${data.length} SKU · เทียบกับ ${prevLabel}`;
+  } else {
+    badge.textContent = `${data.length} SKU`;
+  }
+}
+
+// =================== EXPORT CSV ===================
+function exportCSV() {
+  const days = getFilteredDays();
+  if (days.length === 0) { alert('ไม่มีข้อมูลให้ export'); return; }
+  const data = aggregateBySKU(days);
+  const headers = ['Rank','SKU Name','GMV','Commission','Videos'];
+  const rows = data.map((d,i) => [i+1, `"${d.name.replace(/"/g,'""')}"`, d.gmv.toFixed(2), d.com.toFixed(2), d.video]);
+  const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  const blob = new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `tiktok-shop-${days[0].date}_to_${days[days.length-1].date}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// === Initialize Platform Theme ===
+// ทำก่อนทุกอย่าง เพื่อให้ CSS variables พร้อมใช้
+document.addEventListener('DOMContentLoaded', function() {
+  applyPlatformTheme();
+});
+// ถ้า DOMContentLoaded เรียกไปแล้ว ก็ apply ทันที
+if (document.readyState !== 'loading') {
+  applyPlatformTheme();
+}
+
+// =================== GLOBAL CLICK DELEGATION ===================
+// จัดการ click ของทุกปุ่ม/element ที่มี data-action
+// วิธีนี้กันปัญหา string escape ใน inline onclick (โดยเฉพาะชื่อสินค้าที่มี [, ], !, ' )
+document.addEventListener('click', function(e) {
+  const target = e.target.closest('[data-action]');
+  if (!target) return;
+  const action = target.getAttribute('data-action');
+  const product = target.getAttribute('data-product');
+  if (!action || !product) return;
+
+  // unescape HTML entities (&quot; → ")
+  const tmpDiv = document.createElement('div');
+  tmpDiv.innerHTML = product;
+  const productName = tmpDiv.textContent;
+
+  // dispatch ตาม action
+  if (action === 'remove-image') {
+    e.stopPropagation();
+    e.preventDefault();
+    removeSavedImage(productName);
+  } else if (action === 'lightbox') {
+    openLightbox(productName);
+  } else if (action === 'pick-image') {
+    pickImageForProduct(productName);
+  }
+});
+
+// =================== INIT ===================
+loadData();
+</script>
+</body>
+</html>
